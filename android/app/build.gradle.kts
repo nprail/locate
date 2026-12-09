@@ -12,8 +12,23 @@ android {
         applicationId = "app.hearthlocate"
         minSdk = 26
         targetSdk = 35
-        versionCode = 1
-        versionName = "0.1.0"
+        // CI sets these from the release tag and run number; local builds use the defaults.
+        versionCode = System.getenv("HEARTH_VERSION_CODE")?.toIntOrNull() ?: 1
+        versionName = System.getenv("HEARTH_VERSION_NAME") ?: "0.1.0"
+    }
+
+    // Release signing comes from the environment, so no key or password lives in the repo. Without it,
+    // assembleRelease still works but produces an unsigned APK. See android/README.md.
+    val keystore = System.getenv("HEARTH_KEYSTORE")
+    signingConfigs {
+        if (keystore != null) {
+            create("release") {
+                storeFile = file(keystore)
+                storePassword = System.getenv("HEARTH_KEYSTORE_PASSWORD")
+                keyAlias = System.getenv("HEARTH_KEY_ALIAS")
+                keyPassword = System.getenv("HEARTH_KEY_PASSWORD")
+            }
+        }
     }
 
     buildTypes {
@@ -24,6 +39,7 @@ android {
         release {
             manifestPlaceholders["cleartext"] = "false"
             isMinifyEnabled = false
+            if (keystore != null) signingConfig = signingConfigs.getByName("release")
         }
     }
     compileOptions {

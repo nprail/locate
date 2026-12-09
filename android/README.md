@@ -95,4 +95,53 @@ app/src/test/           JVM unit tests
 - Invite QR scanning uses ZXing (no Google services). It builds and is wired up, but the camera flow has not been
   tested because the emulator has no camera. You can also scan the QR with the phone's camera app; the link opens
   Hearth Locate.
-- Release signing and store distribution (Play, F-Droid, sideload) are not set up.
+- Store distribution (Play, F-Droid) is not set up. Signed APKs for sideloading come from CI, see below.
+
+## Release builds
+
+CI (`.github/workflows/android.yml`) builds a **signed release APK** on every push to `main` that touches `android/`
+(kept as a workflow artifact) and on every `v*` tag (attached to a GitHub Release). Pull requests only build debug.
+
+### 1. Create a signing key (once)
+
+```bash
+keytool -genkeypair -v -keystore hearth-release.jks -alias hearth \
+  -keyalg RSA -keysize 4096 -validity 10000
+```
+
+Pick a strong password. Press Enter at the key password prompt to use the same one (the default keystore format uses
+one password for both). Then **back the file and password up somewhere safe, such as a password manager**. Android only
+installs an update over an app signed with the same key, so if you lose it, everyone has to uninstall and reinstall.
+Never commit it (`*.jks` is gitignored).
+
+### 2. Add it to GitHub
+
+In the repo: Settings → Secrets and variables → Actions → New repository secret, or with the `gh` CLI:
+
+```bash
+base64 -i hearth-release.jks | gh secret set ANDROID_KEYSTORE_BASE64   # on Linux: base64 -w0 hearth-release.jks
+gh secret set ANDROID_KEYSTORE_PASSWORD      # the keystore password
+gh secret set ANDROID_KEY_ALIAS --body hearth
+gh secret set ANDROID_KEY_PASSWORD           # the key password (same as the keystore password if you pressed Enter)
+```
+
+### 3. Release
+
+Push to `main` for a downloadable APK on the run's page, or tag a version:
+
+```bash
+git tag v0.1.0 && git push origin v0.1.0
+```
+
+The version name comes from the tag and the version code from the CI run number, so each build can update the last.
+The workflow fails with a clear message if the secrets are missing.
+
+### Building a signed release locally
+
+```bash
+cd android
+HEARTH_KEYSTORE=/path/to/hearth-release.jks HEARTH_KEYSTORE_PASSWORD=… HEARTH_KEY_ALIAS=hearth \
+  HEARTH_KEY_PASSWORD=… ./gradlew :app:assembleRelease
+```
+
+Without those variables `assembleRelease` still works but produces an unsigned APK that phones won't install.
