@@ -1,5 +1,5 @@
 # Builds the API and the web app into one small image. The API serves the web app.
-FROM node:24-alpine AS build
+FROM node:25-alpine AS build
 WORKDIR /app
 COPY package.json package-lock.json ./
 COPY server/package.json server/
@@ -9,7 +9,7 @@ RUN npm ci
 COPY . .
 RUN npm run build
 
-FROM node:24-alpine
+FROM node:25-alpine
 WORKDIR /app
 ENV NODE_ENV=production WEB_DIR=/app/web-dist
 COPY package.json package-lock.json ./
