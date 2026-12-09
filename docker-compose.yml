@@ -1,0 +1,38 @@
+# One command: `docker compose up -d`. Then open http://localhost:8080 and create your household.
+# Runs the prebuilt image from GitHub Container Registry. To build from source instead, add
+# docker-compose.build.yml: `docker compose -f docker-compose.yml -f docker-compose.build.yml up -d --build`.
+# Put a reverse proxy or tunnel in front for HTTPS (see docs/DEPLOYMENT.md).
+services:
+  app:
+    image: ghcr.io/nprail/locate:latest
+    pull_policy: always # starting the project picks up a newer image
+    restart: unless-stopped
+    depends_on:
+      db:
+        condition: service_healthy
+    ports:
+      - '8080:8080'
+    environment:
+      DATABASE_URL: postgres://hearth:${POSTGRES_PASSWORD:-hearth}@db:5432/hearth
+      # The URL people actually use (with https://). Used for invite links.
+      PUBLIC_URL: ${PUBLIC_URL:-http://localhost:8080}
+      # Optional: push relay (see docs/PUSH.md)
+      PUSH_RELAY_URL: ${PUSH_RELAY_URL:-}
+      PUSH_RELAY_KEY: ${PUSH_RELAY_KEY:-}
+
+  db:
+    image: postgres:16-alpine
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: hearth
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-hearth}
+      POSTGRES_DB: hearth
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+    healthcheck:
+      test: ['CMD-SHELL', 'pg_isready -U hearth']
+      interval: 5s
+      retries: 10
+
+volumes:
+  pgdata:

@@ -1,0 +1,76 @@
+# Hearth Locate for iOS
+
+SwiftUI app (iOS 17+) that shares this phone's location with your Hearth server and shows the family map.
+No third-party dependencies. MapKit for maps.
+
+<p>
+<img src="../docs/screenshots/ios-map.png" width="220">
+<img src="../docs/screenshots/ios-activity.png" width="220">
+<img src="../docs/screenshots/ios-me.png" width="220">
+<img src="../docs/screenshots/ios-diagnostics.png" width="220">
+</p>
+
+## Build and run
+
+Open `ios/HearthLocate.xcodeproj` in Xcode 16 or newer. It's a plain Xcode project: source folders
+(`App`, `Shared`, `NotificationService`, `Tests`) are folder-synced, so new Swift files you add on disk or in Xcode
+are picked up automatically.
+
+```bash
+open ios/HearthLocate.xcodeproj
+```
+
+**Simulator:** pick an iPhone simulator and Run. No signing needed. In the app enter your server
+(`http://localhost:8080` works in debug builds: `NSAllowsLocalNetworking` is set), then sign in or paste an invite link.
+Set a fake position with Simulator → Features → Location, or `xcrun simctl location booted set 45.52,-122.67`.
+
+**Device:** pick your team under Signing & Capabilities for both the app and `NotificationService` targets, and Run. Real servers need
+HTTPS (see [docs/DEPLOYMENT.md](../docs/DEPLOYMENT.md)). Change the bundle IDs
+(`app.hearthlocate.HearthLocate`, `…NotificationService`) and the keychain group if you fork.
+
+```bash
+xcodebuild test -project HearthLocate.xcodeproj -scheme HearthLocate \
+  -destination 'platform=iOS Simulator,name=iPhone 18 Pro' CODE_SIGNING_ALLOWED=NO
+```
+
+## What it does
+
+- **Onboarding:** server URL → sign in or join with an invite (link, pasted text, or QR) → permissions
+  (When In Use, then Always, then notifications).
+- **Location:** significant-change + visits + standard updates, with accuracy that rises while moving
+  (> 1 m/s) and drops when still. Region monitoring for up to 18 places wakes the app on entering or leaving.
+  The background-location indicator (blue pill) is off. Auto-pauses sharing if permission is lost.
+- **Upload:** every fix goes to a persisted queue (`Application Support`), sent in batches of 200 to
+  `POST /v1/positions`. Retries with backoff, flushes when the network returns, drops batches the server rejects
+  permanently (4xx), signs out on 401, and clears while paused.
+- **Places:** Me → Places lists them for everyone; admins can add, move, resize and delete (tap the map, radius slider,
+  or use current location).
+- **Sharing is always visible:** a banner on the map and Me tab says sharing, paused, or why it isn't working.
+- **Diagnostics** ("why am I not updating?"): permission, precise location, updates running, last fix and accuracy,
+  Low Power Mode, Background App Refresh, notifications, push registration, live connection, queue size, recent log.
+- **Push:** registers the APNs token with `PATCH /v1/devices/me`. The notification extension reads `event_id`,
+  fetches the event and members, and writes the real text. See [docs/PUSH.md](../docs/PUSH.md).
+
+## Layout
+
+```
+Shared/                  Used by app and extension
+  Models.swift           Codable API types; JSON coders (snake_case, ISO8601)
+  APIClient.swift        Tiny async URLSession wrapper
+  Credentials.swift      Keychain (shared access group, falls back to the app's own when unsigned)
+  EventText.swift        "Noah arrived at Home" from an event
+NotificationService/     Notification Service Extension
+App/
+  AppModel.swift         Session, sign-in, pause, push registration, sharing state
+  Store.swift            Live members/places/events over WebSocket, auto-reconnect
+  LocationService.swift  CoreLocation, geofence regions, diagnostics log
+  UploadQueue.swift      Offline queue
+  *View.swift            Screens
+Tests/                   Model decoding, invite parsing, event text
+```
+
+## Not verified
+
+Checked in the simulator: build, unit tests, sign-in, permissions flow, live map, simulated drive producing
+arrive/leave events, pause/resume, places (create, edit), diagnostics. **Not verified:** push on a real device (the
+relay exists, but delivery needs an Apple APNs key), QR scanning (no camera in the simulator), and background wakeups on hardware.

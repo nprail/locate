@@ -1,0 +1,36 @@
+{
+  "name": "hearth-locate",
+  "private": true,
+  "license": "MIT",
+  "workspaces": [
+    "server",
+    "web",
+    "relay"
+  ],
+  "scripts": {
+    "dev:server": "npm run dev -w server",
+    "dev:web": "npm run dev -w web",
+    "build": "npm run build -w server && npm run build -w web && npm run build -w relay",
+    "test": "npm test -w server && npm test -w relay",
+    "typecheck": "npm run typecheck -w server && npm run typecheck -w web && npm run typecheck -w relay",
+    "format": "prettier --write .",
+    "format:check": "prettier --check .",
+    "docs:build": "node scripts/docs-sync.mjs && docmd build",
+    "docs:dev": "node scripts/docs-sync.mjs && docmd dev"
+  },
+  "devDependencies": {
+    "@docmd/core": "^0.10.3",
+    "prettier": "^3.10.2"
+  },
+  "engines": {
+    "node": ">=24.7.0"
+  },
+  "repository": {
+    "type": "git",
+    "url": "git+ssh://git@github.com/nprail/locate.git"
+  },
+  "homepage": "https://www.noahprail.com/locate/",
+  "bugs": {
+    "url": "https://github.com/nprail/locate/issues"
+  }
+}

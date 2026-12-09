@@ -1,0 +1,8 @@
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="108dp" android:height="108dp" android:viewportWidth="108" android:viewportHeight="108">
+    <!-- A house with a location-pin dot -->
+    <path android:fillColor="#FFFFFF"
+        android:pathData="M54,28 L82,52 L74,52 L74,80 L34,80 L34,52 L26,52 Z" />
+    <path android:fillColor="#B45309"
+        android:pathData="M54,56m-8,0a8,8 0,1 1,16 0a8,8 0,1 1,-16 0" />
+</vector>

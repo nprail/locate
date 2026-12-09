@@ -1,0 +1,117 @@
+# API
+
+JSON over HTTP, all under `/v1`. Machine-readable contract: [openapi.yaml](openapi.yaml)
+(use it to generate Swift/Kotlin models). Field names are `snake_case`; timestamps are ISO 8601 UTC.
+
+## Conventions
+
+- **Auth:** `Authorization: Bearer <token>`. A token belongs to one *device* (a phone or browser) and
+  is revocable. Public endpoints are marked below.
+- **Errors:** non-2xx responses are `{ "error": "<code>", "message": "<human text>" }`.
+  Codes you'll meet: `invalid_request` (400), `unauthorized` / `bad_credentials` (401), `forbidden` (403),
+  `not_found` / `invite_invalid` (404), `already_setup` / `username_taken` (409), 429 when rate limited.
+- **Limits:** bodies are capped (64 KB, 1 MB for `/positions`); login/setup/invite endpoints are rate limited.
+- **Roles:** `admin`, `member`, `child`. Everyone sees everyone. Admin-only endpoints return 403 otherwise.
+
+## Getting a token
+
+| | |
+|---|---|
+| `GET /v1/config` | **Public.** `{needs_setup, map_style_url}` |
+| `POST /v1/setup` | **Public, once.** First-run: `{household_name, name, username, password, device}` → `201 {user, token, device_id}` |
+| `POST /v1/auth/login` | **Public.** `{username, password, device}` → `{user, token, device_id}` |
+| `GET /v1/invites/{token}` | **Public.** Is this invite valid? → `{role, household_name}` |
+| `POST /v1/invites/{token}/accept` | **Public.** `{name, username, password, device}` → `201 {user, token, device_id}` |
+| `POST /v1/auth/logout` | Revokes the calling device's token |
+
+`device` is `{name, platform: "ios"|"android"|"web"}`. The token is shown **once**; store it in the keychain/keystore.
+Invite links look like `https://host/join/inv_…`; the apps should accept the `inv_…` token (e.g. via QR or deep link)
+and call the accept endpoint themselves.
+
+## Me and my devices
+
+| | |
+|---|---|
+| `GET /v1/me` | My member record (see Member below) plus `device_id` |
+| `PATCH /v1/me` | `{name?, current_password?, new_password?}` |
+| `PUT /v1/me/sharing` | `{paused: bool}` → my Member. Pausing makes the server drop uploads. A child pausing alerts admins. |
+| `PATCH /v1/devices/me` | `{name?, location_permission?: "always"\|"while_in_use"\|"denied", push_provider?, push_target?}`. Report permission changes here (even when no positions are flowing). Going from `always` to anything else alerts the household. |
+| `GET /v1/devices` | My devices (`current` marks the caller) |
+| `DELETE /v1/devices/{id}` | Revoke a device (admins: anyone's) |
+
+## Sharing location
+
+`POST /v1/positions` (phones only; web devices get 403)
+
+```json
+{ "location_permission": "always",
+  "positions": [
+    { "ts": "2026-12-09T16:00:00Z", "lat": 37.77, "lon": -122.41,
+      "accuracy": 8, "speed": 1.2, "battery": 0.82, "source": "gps" } ] }
+```
+
+- 1–500 fixes per call; `battery` is 0–1; `speed` m/s; `source` is `gps|significant|region|manual`.
+- Batches are **idempotent** per `(device, ts)`: safe to retry; drain the offline queue oldest-first or in any order.
+- Fixes more than 5 minutes in the future are ignored.
+- Response `{accepted, paused}`. If `paused` is true, stop uploading until the user resumes.
+- Geofence arrive/leave events are computed server-side from these fixes. The apps don't need to send region events
+  (but may send them as `source: "region"` fixes).
+
+## Reading the household
+
+| | |
+|---|---|
+| `GET /v1/members` | All members with current state |
+| `GET /v1/members/{id}/history?from&to&limit` | Positions, oldest first. Defaults: last 24 h, limit 5000 (max 20000) |
+| `GET /v1/places` | Places |
+| `GET /v1/events?limit&before&user_id` | Timeline, newest first. Page with `before=<last ts>`. |
+| `GET /v1/events/{id}` | One event (what a push notification points at) |
+| `GET /v1/settings` | `{name, retention_days, stale_minutes}` |
+
+**Member:**
+
+```json
+{ "id": "…", "name": "Mia", "role": "child",
+  "paused_at": null,            // set while sharing is paused
+  "stale": false,               // silent longer than stale_minutes (not set while paused)
+  "location_permission": "always",
+  "place_ids": ["…"],           // places they're currently inside
+  "location": { "lat": 0, "lon": 0, "accuracy": 8, "speed": 1.2, "battery": 0.82, "at": "…" } }  // null until first fix
+```
+
+**Event:** `{id, user_id, place_id, place_name, type, ts}` with `type` one of
+`arrive | leave | paused | resumed | stale | permission_revoked`.
+
+## Admin endpoints
+
+| | |
+|---|---|
+| `POST /v1/invites` | `{role?}` → `201 {token, url, role, expires_at}`. Single use. |
+| `PATCH /v1/members/{id}` | `{name?, role?}`. You can't change your own role. |
+| `DELETE /v1/members/{id}` | Removes the member and all their data. You can't remove yourself. |
+| `POST /v1/places` | `{name, lat, lon, radius_m}` (25–5000 m) → `201 Place` |
+| `PATCH /v1/places/{id}` | any subset of the above |
+| `DELETE /v1/places/{id}` | |
+| `PATCH /v1/settings` | `{name?, retention_days?: 1–3650, stale_minutes?: 5–1440}` |
+
+## WebSocket: `GET /v1/live`
+
+Open a WebSocket and send **one** message within 5 seconds:
+
+```json
+{ "type": "auth", "token": "hl_…" }
+```
+
+(The token is deliberately not in the URL, where proxies would log it.) On success the server sends
+`{"type":"ready"}`; on failure it closes with code 4401. After `ready`, refetch anything you cache
+(you may have missed messages while disconnected), then handle:
+
+| `type` | Payload | Action |
+|---|---|---|
+| `member.updated` | `member` (full Member) | Replace that member |
+| `members.changed` | | Refetch `/v1/members` (join, removal, role change) |
+| `event.created` | `event` | Prepend to the timeline |
+| `places.changed` | | Refetch `/v1/places` |
+| `settings.changed` | | Refetch `/v1/settings` |
+
+The server pings every 30 s. Clients send nothing else. Reconnect with a short backoff.

@@ -1,0 +1,29 @@
+name: iOS
+
+on:
+  pull_request:
+    paths: ['ios/**', '.github/workflows/ios.yml']
+  push:
+    branches: [main]
+    paths: ['ios/**']
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ios-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  build:
+    runs-on: macos-15
+    defaults:
+      run:
+        working-directory: ios
+    steps:
+      - uses: actions/checkout@v4
+      # Builds for the simulator without signing, so no Apple account or certificates are needed.
+      # Unit tests are not run here: they need a named simulator, which varies by runner image.
+      - run: >-
+          xcodebuild build -project HearthLocate.xcodeproj -scheme HearthLocate
+          -destination 'generic/platform=iOS Simulator' CODE_SIGNING_ALLOWED=NO

@@ -1,0 +1,5 @@
+# Build the server image from this checkout instead of pulling it. See docker-compose.yml.
+services:
+  app:
+    build: .
+    pull_policy: build

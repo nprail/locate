@@ -1,0 +1,180 @@
+import { useEffect, useState, type FormEvent } from 'react'
+import { api, type Device, type Settings as HouseholdSettings } from '../api'
+import { Button, Card, ErrorText, Field, PageTitle, useAction } from '../components/ui'
+import { useLive, useSession } from '../store'
+import { timeAgo } from '../util'
+
+/** My account (profile, password, pause sharing, devices) plus household settings for admins. */
+export default function Settings() {
+  const { user, signOut } = useSession()
+  const { me, settings, reload } = useLive()
+  const [devices, setDevices] = useState<Device[]>([])
+  const loadDevices = () => api<Device[]>('GET', '/v1/devices').then(setDevices)
+  useEffect(() => {
+    loadDevices()
+  }, [])
+
+  const profile = useAction()
+  const pw = useAction()
+  const pause = useAction()
+  const house = useAction()
+  const [saved, setSaved] = useState('')
+  const flash = (msg: string) => {
+    setSaved(msg)
+    setTimeout(() => setSaved(''), 2500)
+  }
+  const data = (e: FormEvent<HTMLFormElement>) =>
+    Object.fromEntries(new FormData(e.currentTarget)) as Record<string, string>
+
+  const saveProfile = (e: FormEvent<HTMLFormElement>) => {
+    e.preventDefault()
+    profile.run(async () => {
+      await api('PATCH', '/v1/me', { name: data(e).name })
+      reload()
+      flash('Name saved')
+    })
+  }
+  const changePassword = (e: FormEvent<HTMLFormElement>) => {
+    e.preventDefault()
+    const form = e.currentTarget
+    pw.run(async () => {
+      await api('PATCH', '/v1/me', data(e))
+      form.reset()
+      flash('Password changed')
+    })
+  }
+  const saveHousehold = (e: FormEvent<HTMLFormElement>) => {
+    e.preventDefault()
+    const d = data(e)
+    house.run(async () => {
+      await api<HouseholdSettings>('PATCH', '/v1/settings', {
+        name: d.name,
+        retention_days: +d.retention_days,
+        stale_minutes: +d.stale_minutes,
+      })
+      reload()
+      flash('Household settings saved')
+    })
+  }
+  const setPaused = (paused: boolean) => pause.run(() => api('PUT', '/v1/me/sharing', { paused }))
+  const revoke = (d: Device) =>
+    confirm(`Sign out "${d.name}"?`) &&
+    api('DELETE', `/v1/devices/${d.id}`).then(() => (d.current ? signOut() : loadDevices()))
+
+  return (
+    <div className="mx-auto max-w-2xl space-y-4 p-4">
+      <PageTitle
+        action={
+          <Button variant="secondary" onClick={() => api('POST', '/v1/auth/logout').finally(signOut)}>
+            Sign out
+          </Button>
+        }
+      >
+        Settings
+      </PageTitle>
+      {saved && <p className="rounded-lg bg-emerald-50 px-3 py-2 text-sm text-emerald-800">{saved}</p>}
+
+      <Card className="space-y-3">
+        <h2 className="font-medium">Location sharing</h2>
+        <p className="text-sm text-stone-600">
+          {me?.paused_at
+            ? "Your phone isn't sharing your location. Everyone can see that sharing is paused."
+            : 'Your phone shares your location with the household.'}{' '}
+          The web app never shares a location itself.
+        </p>
+        <ErrorText>{pause.error}</ErrorText>
+        <Button
+          variant={me?.paused_at ? 'primary' : 'secondary'}
+          disabled={pause.busy}
+          onClick={() => setPaused(!me?.paused_at)}
+        >
+          {me?.paused_at ? 'Resume sharing' : 'Pause sharing'}
+        </Button>
+        {user?.role === 'child' && !me?.paused_at && (
+          <p className="text-xs text-stone-500">Admins are notified when you pause.</p>
+        )}
+      </Card>
+
+      <Card>
+        <form onSubmit={saveProfile} className="space-y-3">
+          <h2 className="font-medium">Profile</h2>
+          <Field label="Name" name="name" defaultValue={user?.name} key={user?.name} required />
+          <ErrorText>{profile.error}</ErrorText>
+          <Button disabled={profile.busy}>Save</Button>
+        </form>
+      </Card>
+
+      <Card>
+        <form onSubmit={changePassword} className="space-y-3">
+          <h2 className="font-medium">Change password</h2>
+          <Field
+            label="Current password"
+            name="current_password"
+            type="password"
+            required
+            autoComplete="current-password"
+          />
+          <Field
+            label="New password"
+            name="new_password"
+            type="password"
+            required
+            minLength={8}
+            autoComplete="new-password"
+          />
+          <ErrorText>{pw.error}</ErrorText>
+          <Button disabled={pw.busy}>Change password</Button>
+        </form>
+      </Card>
+
+      <Card className="space-y-2">
+        <h2 className="font-medium">Your devices</h2>
+        {devices.map((d) => (
+          <div key={d.id} className="flex items-center justify-between gap-2 text-sm">
+            <span>
+              {d.name}{' '}
+              <span className="text-stone-500">
+                · {d.platform}
+                {d.current && ' · this device'} · seen {timeAgo(d.last_seen)}
+              </span>
+            </span>
+            <Button variant="ghost" onClick={() => revoke(d)}>
+              Sign out
+            </Button>
+          </div>
+        ))}
+      </Card>
+
+      {user?.role === 'admin' && settings && (
+        <Card>
+          <form onSubmit={saveHousehold} className="space-y-3" key={JSON.stringify(settings)}>
+            <h2 className="font-medium">Household</h2>
+            <Field label="Household name" name="name" defaultValue={settings.name} required />
+            <Field
+              label="Keep history for (days)"
+              name="retention_days"
+              type="number"
+              min={1}
+              max={3650}
+              defaultValue={settings.retention_days}
+              required
+              hint="Older positions and events are deleted automatically."
+            />
+            <Field
+              label="Alert when silent for (minutes)"
+              name="stale_minutes"
+              type="number"
+              min={5}
+              max={1440}
+              defaultValue={settings.stale_minutes}
+              required
+              hint="Everyone is alerted once when someone stops reporting this long."
+            />
+            <ErrorText>{house.error}</ErrorText>
+            <Button disabled={house.busy}>Save household</Button>
+          </form>
+        </Card>
+      )}
+    </div>
+  )
+}

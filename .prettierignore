@@ -1,0 +1,11 @@
+node_modules
+dist
+build
+android
+ios
+docs
+*.md
+package-lock.json
+docs-build
+site
+.docmd

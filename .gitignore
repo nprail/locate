@@ -1,0 +1,20 @@
+node_modules
+dist
+.env
+*.log
+ios/build/
+xcuserdata/
+android/.gradle/
+android/build/
+android/app/build/
+android/local.properties
+android/.kotlin/
+*.apk
+relay/.env
+relay/*.p8
+relay/*service-account*.json
+
+# Generated docs source. "[d]" keeps docmd (which also obeys .gitignore) from skipping it.
+docs-buil[d]/
+site
+.docmd/

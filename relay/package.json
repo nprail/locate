@@ -1,0 +1,19 @@
+{
+  "name": "@hearth/relay",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "description": "Push relay: turns the Hearth server's opaque wake-ups into APNs and FCM pushes.",
+  "scripts": {
+    "dev": "tsx watch --env-file-if-exists=.env src/index.ts",
+    "build": "tsc -p tsconfig.build.json",
+    "start": "node dist/index.js",
+    "typecheck": "tsc --noEmit",
+    "test": "tsx --test test/*.test.ts"
+  },
+  "devDependencies": {
+    "@types/node": "^24.0.0",
+    "tsx": "^4.19.0",
+    "typescript": "^5.7.0"
+  }
+}

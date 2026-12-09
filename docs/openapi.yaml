@@ -1,0 +1,388 @@
+openapi: 3.0.3
+info:
+  title: Hearth Locate API
+  version: 0.1.0
+  description: >
+    Self-hosted family location sharing. Prose guide and WebSocket protocol: docs/API.md.
+    Errors are `{error, message}`.
+servers:
+  - url: http://localhost:8080
+security:
+  - bearer: []
+components:
+  securitySchemes:
+    bearer: { type: http, scheme: bearer }
+  responses:
+    Error:
+      description: Error
+      content:
+        application/json:
+          schema: { $ref: "#/components/schemas/Error" }
+    NoContent: { description: Success, no body }
+  schemas:
+    Error:
+      type: object
+      required: [error, message]
+      properties: { error: { type: string }, message: { type: string } }
+    Role: { type: string, enum: [admin, member, child] }
+    Device:
+      type: object
+      required: [name, platform]
+      properties:
+        name: { type: string }
+        platform: { type: string, enum: [ios, android, web] }
+    Account:
+      type: object
+      required: [name, username, password, device]
+      properties:
+        name: { type: string }
+        username: { type: string, pattern: "^[A-Za-z0-9._-]+$", minLength: 2, maxLength: 40 }
+        password: { type: string, minLength: 8 }
+        device: { $ref: "#/components/schemas/Device" }
+    Session:
+      type: object
+      properties:
+        token: { type: string, description: Shown once }
+        device_id: { type: string, format: uuid }
+        user:
+          type: object
+          properties:
+            id: { type: string, format: uuid }
+            name: { type: string }
+            role: { $ref: "#/components/schemas/Role" }
+    Member:
+      type: object
+      properties:
+        id: { type: string, format: uuid }
+        name: { type: string }
+        role: { $ref: "#/components/schemas/Role" }
+        paused_at: { type: string, format: date-time, nullable: true }
+        stale: { type: boolean }
+        location_permission: { type: string, enum: [always, while_in_use, denied], nullable: true }
+        place_ids: { type: array, items: { type: string, format: uuid } }
+        location:
+          nullable: true
+          type: object
+          properties:
+            lat: { type: number }
+            lon: { type: number }
+            accuracy: { type: number, nullable: true }
+            speed: { type: number, nullable: true, description: m/s }
+            battery: { type: number, nullable: true, minimum: 0, maximum: 1 }
+            at: { type: string, format: date-time }
+    Fix:
+      type: object
+      required: [ts, lat, lon]
+      properties:
+        ts: { type: string, format: date-time }
+        lat: { type: number, minimum: -90, maximum: 90 }
+        lon: { type: number, minimum: -180, maximum: 180 }
+        accuracy: { type: number, nullable: true }
+        speed: { type: number, nullable: true }
+        battery: { type: number, nullable: true, minimum: 0, maximum: 1 }
+        source: { type: string, enum: [gps, significant, region, manual], default: gps }
+    Place:
+      type: object
+      required: [name, lat, lon, radius_m]
+      properties:
+        id: { type: string, format: uuid, readOnly: true }
+        name: { type: string }
+        lat: { type: number }
+        lon: { type: number }
+        radius_m: { type: integer, minimum: 25, maximum: 5000 }
+    Event:
+      type: object
+      properties:
+        id: { type: string, format: uuid }
+        user_id: { type: string, format: uuid }
+        place_id: { type: string, format: uuid, nullable: true }
+        place_name: { type: string, nullable: true }
+        type: { type: string, enum: [arrive, leave, paused, resumed, stale, permission_revoked] }
+        ts: { type: string, format: date-time }
+    Settings:
+      type: object
+      properties:
+        name: { type: string }
+        retention_days: { type: integer, minimum: 1, maximum: 3650 }
+        stale_minutes: { type: integer, minimum: 5, maximum: 1440 }
+  parameters:
+    Id: { name: id, in: path, required: true, schema: { type: string, format: uuid } }
+    InviteToken: { name: token, in: path, required: true, schema: { type: string } }
+
+paths:
+  /v1/config:
+    get:
+      summary: Public app config (first-run state, map style)
+      security: []
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  needs_setup: { type: boolean }
+                  map_style_url: { type: string, description: MapLibre style JSON URL }
+  /v1/setup:
+    post:
+      summary: First-run setup (only while no users exist)
+      security: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              allOf:
+                - $ref: "#/components/schemas/Account"
+                - type: object
+                  required: [household_name]
+                  properties: { household_name: { type: string } }
+      responses:
+        "201": { description: Created, content: { application/json: { schema: { $ref: "#/components/schemas/Session" } } } }
+        "409": { $ref: "#/components/responses/Error" }
+  /v1/auth/login:
+    post:
+      summary: Sign in; creates a device token
+      security: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [username, password, device]
+              properties:
+                username: { type: string }
+                password: { type: string }
+                device: { $ref: "#/components/schemas/Device" }
+      responses:
+        "200": { description: OK, content: { application/json: { schema: { $ref: "#/components/schemas/Session" } } } }
+        "401": { $ref: "#/components/responses/Error" }
+  /v1/auth/logout:
+    post:
+      summary: Revoke the calling device's token
+      responses: { "204": { $ref: "#/components/responses/NoContent" } }
+  /v1/invites:
+    post:
+      summary: Create a single-use invite (admin)
+      requestBody:
+        content:
+          application/json:
+            schema: { type: object, properties: { role: { $ref: "#/components/schemas/Role" } } }
+      responses:
+        "201":
+          description: Created
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  token: { type: string }
+                  url: { type: string }
+                  role: { $ref: "#/components/schemas/Role" }
+                  expires_at: { type: string, format: date-time }
+  /v1/invites/{token}:
+    get:
+      summary: Check an invite
+      security: []
+      parameters: [{ $ref: "#/components/parameters/InviteToken" }]
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  role: { $ref: "#/components/schemas/Role" }
+                  household_name: { type: string }
+        "404": { $ref: "#/components/responses/Error" }
+  /v1/invites/{token}/accept:
+    post:
+      summary: Accept an invite, creating the account and a device token
+      security: []
+      parameters: [{ $ref: "#/components/parameters/InviteToken" }]
+      requestBody:
+        required: true
+        content: { application/json: { schema: { $ref: "#/components/schemas/Account" } } }
+      responses:
+        "201": { description: Created, content: { application/json: { schema: { $ref: "#/components/schemas/Session" } } } }
+        "404": { $ref: "#/components/responses/Error" }
+        "409": { $ref: "#/components/responses/Error" }
+  /v1/me:
+    get:
+      summary: My member record
+      responses:
+        "200": { description: OK, content: { application/json: { schema: { $ref: "#/components/schemas/Member" } } } }
+    patch:
+      summary: Update my name or password
+      requestBody:
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                name: { type: string }
+                current_password: { type: string }
+                new_password: { type: string, minLength: 8 }
+      responses: { "204": { $ref: "#/components/responses/NoContent" } }
+  /v1/me/sharing:
+    put:
+      summary: Pause or resume sharing
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { type: object, required: [paused], properties: { paused: { type: boolean } } }
+      responses:
+        "200": { description: OK, content: { application/json: { schema: { $ref: "#/components/schemas/Member" } } } }
+  /v1/devices:
+    get:
+      summary: My devices
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  type: object
+                  properties:
+                    id: { type: string, format: uuid }
+                    name: { type: string }
+                    platform: { type: string }
+                    location_permission: { type: string, nullable: true }
+                    last_seen: { type: string, format: date-time }
+                    current: { type: boolean }
+  /v1/devices/me:
+    patch:
+      summary: Update the calling device (push token, location permission, name)
+      requestBody:
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                name: { type: string }
+                location_permission: { type: string, enum: [always, while_in_use, denied] }
+                push_provider: { type: string, enum: [apns, fcm], nullable: true }
+                push_target: { type: string, nullable: true }
+      responses: { "204": { $ref: "#/components/responses/NoContent" } }
+  /v1/devices/{id}:
+    delete:
+      summary: Revoke a device (own; admins any)
+      parameters: [{ $ref: "#/components/parameters/Id" }]
+      responses: { "204": { $ref: "#/components/responses/NoContent" } }
+  /v1/positions:
+    post:
+      summary: Upload a batch of fixes (phones only)
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [positions]
+              properties:
+                location_permission: { type: string, enum: [always, while_in_use, denied] }
+                positions:
+                  type: array
+                  minItems: 1
+                  maxItems: 500
+                  items: { $ref: "#/components/schemas/Fix" }
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  accepted: { type: integer }
+                  paused: { type: boolean, description: If true, stop uploading }
+        "403": { $ref: "#/components/responses/Error" }
+  /v1/members:
+    get:
+      summary: All members with current state
+      responses:
+        "200": { description: OK, content: { application/json: { schema: { type: array, items: { $ref: "#/components/schemas/Member" } } } } }
+  /v1/members/{id}:
+    patch:
+      summary: Rename or change role (admin)
+      parameters: [{ $ref: "#/components/parameters/Id" }]
+      requestBody:
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                name: { type: string }
+                role: { $ref: "#/components/schemas/Role" }
+      responses: { "204": { $ref: "#/components/responses/NoContent" } }
+    delete:
+      summary: Remove a member and their data (admin)
+      parameters: [{ $ref: "#/components/parameters/Id" }]
+      responses: { "204": { $ref: "#/components/responses/NoContent" } }
+  /v1/members/{id}/history:
+    get:
+      summary: Position history, oldest first
+      parameters:
+        - { $ref: "#/components/parameters/Id" }
+        - { name: from, in: query, schema: { type: string, format: date-time }, description: Default 24 h ago }
+        - { name: to, in: query, schema: { type: string, format: date-time } }
+        - { name: limit, in: query, schema: { type: integer, default: 5000, maximum: 20000 } }
+      responses:
+        "200": { description: OK, content: { application/json: { schema: { type: array, items: { $ref: "#/components/schemas/Fix" } } } } }
+  /v1/places:
+    get:
+      summary: List places
+      responses:
+        "200": { description: OK, content: { application/json: { schema: { type: array, items: { $ref: "#/components/schemas/Place" } } } } }
+    post:
+      summary: Create a place (admin)
+      requestBody: { required: true, content: { application/json: { schema: { $ref: "#/components/schemas/Place" } } } }
+      responses:
+        "201": { description: Created, content: { application/json: { schema: { $ref: "#/components/schemas/Place" } } } }
+  /v1/places/{id}:
+    patch:
+      summary: Update a place (admin)
+      parameters: [{ $ref: "#/components/parameters/Id" }]
+      requestBody: { content: { application/json: { schema: { $ref: "#/components/schemas/Place" } } } }
+      responses:
+        "200": { description: OK, content: { application/json: { schema: { $ref: "#/components/schemas/Place" } } } }
+    delete:
+      summary: Delete a place (admin)
+      parameters: [{ $ref: "#/components/parameters/Id" }]
+      responses: { "204": { $ref: "#/components/responses/NoContent" } }
+  /v1/events:
+    get:
+      summary: Timeline, newest first
+      parameters:
+        - { name: limit, in: query, schema: { type: integer, default: 50, maximum: 200 } }
+        - { name: before, in: query, schema: { type: string, format: date-time } }
+        - { name: user_id, in: query, schema: { type: string, format: uuid } }
+      responses:
+        "200": { description: OK, content: { application/json: { schema: { type: array, items: { $ref: "#/components/schemas/Event" } } } } }
+  /v1/events/{id}:
+    get:
+      summary: One event (push notifications point here)
+      parameters: [{ $ref: "#/components/parameters/Id" }]
+      responses:
+        "200": { description: OK, content: { application/json: { schema: { $ref: "#/components/schemas/Event" } } } }
+  /v1/settings:
+    get:
+      summary: Household settings
+      responses:
+        "200": { description: OK, content: { application/json: { schema: { $ref: "#/components/schemas/Settings" } } } }
+    patch:
+      summary: Update household settings (admin)
+      requestBody: { content: { application/json: { schema: { $ref: "#/components/schemas/Settings" } } } }
+      responses:
+        "200": { description: OK, content: { application/json: { schema: { $ref: "#/components/schemas/Settings" } } } }
+  /healthz:
+    get:
+      summary: Liveness + database check
+      security: []
+      responses: { "200": { description: OK } }

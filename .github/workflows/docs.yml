@@ -1,0 +1,70 @@
+# Builds the docs site (docmd) and publishes it to GitHub Pages.
+# One-time setup: repo Settings -> Pages -> Source: "GitHub Actions".
+name: Docs
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - README.md
+      - docs/**
+      - ios/README.md
+      - android/README.md
+      - relay/README.md
+      - docmd.config.js
+      - scripts/docs-sync.mjs
+      - package.json
+      - package-lock.json
+      - .github/workflows/docs.yml
+  pull_request:
+    paths:
+      - README.md
+      - docs/**
+      - ios/README.md
+      - android/README.md
+      - relay/README.md
+      - docmd.config.js
+      - scripts/docs-sync.mjs
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: pages
+  cancel-in-progress: false
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: npm
+      - run: npm ci --ignore-scripts
+      - name: Build site
+        run: npm run docs:build
+        env:
+          DOCS_BRANCH: ${{ github.event.repository.default_branch }}
+          # Served from the account's custom domain: https://www.noahprail.com/locate/
+          DOCS_URL: https://www.noahprail.com/locate
+          DOCS_BASE: /locate/
+      - uses: actions/upload-pages-artifact@v3
+        with:
+          path: site
+
+  deploy:
+    if: github.event_name != 'pull_request'
+    needs: build
+    runs-on: ubuntu-latest
+    permissions:
+      pages: write
+      id-token: write
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - id: deployment
+        uses: actions/deploy-pages@v4
