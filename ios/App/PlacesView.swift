@@ -21,6 +21,8 @@ struct PlacesView: View {
                         if isAdmin { Image(systemName: "chevron.right").font(.caption).foregroundStyle(.tertiary) }
                     }
                 }
+                // Plain, so the row uses normal text colours instead of the amber tint (unreadable in dark mode).
+                .buttonStyle(.plain)
             }
             if model.store.places.isEmpty {
                 Text(isAdmin ? "Add Home, School and other places to get arrive and leave alerts." : "No places yet. An admin can add them.")
