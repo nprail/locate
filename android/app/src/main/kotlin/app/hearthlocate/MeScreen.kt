@@ -37,10 +37,11 @@ import kotlinx.coroutines.launch
 
 @Composable
 fun MeScreen(modifier: Modifier = Modifier) {
-    var screen by rememberSaveable { mutableStateOf("") } // "", "diagnostics" or "places"
+    var screen by rememberSaveable { mutableStateOf("") } // "", "diagnostics", "places" or "people"
     androidx.activity.compose.BackHandler(enabled = screen.isNotEmpty()) { screen = "" }
     if (screen == "diagnostics") { DiagnosticsScreen(modifier, onBack = { screen = "" }); return }
     if (screen == "places") { PlacesScreen(modifier, onBack = { screen = "" }); return }
+    if (screen == "people") { PeopleScreen(modifier, onBack = { screen = "" }); return }
 
     val members by core.store.members.collectAsStateWithLifecycle()
     val connected by core.store.connected.collectAsStateWithLifecycle()
@@ -76,6 +77,7 @@ fun MeScreen(modifier: Modifier = Modifier) {
         Text("While paused, nothing is uploaded and everyone can see that you've paused.", fontSize = 13.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
 
         Card(Modifier.clickable { screen = "places" }) { Row2("Places", "›") }
+        if (me?.role == Role.ADMIN) Card(Modifier.clickable { screen = "people" }) { Row2("People", "›") }
         Card(Modifier.clickable { screen = "diagnostics" }) { Row2("Diagnostics", "›") }
 
         Text("Server", fontWeight = FontWeight.SemiBold, color = MaterialTheme.colorScheme.onSurfaceVariant)
@@ -87,7 +89,7 @@ fun MeScreen(modifier: Modifier = Modifier) {
         }
 
         OutlinedButton({ core.signOut() }, Modifier.fillMaxWidth()) { Text("Sign out", color = MaterialTheme.colorScheme.error) }
-        Text("Household settings and invites are managed by an admin in the web app.", fontSize = 13.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
+        Text("Admins manage places and people from the Me tab. Other household settings are in the web app.", fontSize = 13.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
     }
 }
 

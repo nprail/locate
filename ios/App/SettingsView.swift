@@ -35,6 +35,7 @@ struct SettingsView: View {
 
                 Section {
                     NavigationLink("Places") { PlacesView() }
+                    if me?.role == .admin { NavigationLink("People") { PeopleView() } }
                     NavigationLink("Diagnostics") { DiagnosticsView() }
                     if model.location.authorization != .authorizedAlways {
                         Button("Fix location permission") { model.location.authorization == .notDetermined ? model.location.requestWhenInUse() : openSettings() }
@@ -49,7 +50,7 @@ struct SettingsView: View {
                 Section {
                     Button("Sign out", role: .destructive) { confirmSignOut = true }
                 } footer: {
-                    Text("Household settings and invites are managed by admins in the web app.")
+                    Text("Admins manage places and people from the Me tab. Other household settings are in the web app.")
                 }
             }
             .navigationTitle("Me")
