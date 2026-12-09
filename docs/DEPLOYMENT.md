@@ -93,7 +93,9 @@ iOS receives pushes (see [Push notifications](PUSH.md)).
 
 ## Backups
 
-All state is in Postgres: `docker compose exec db pg_dump -U hearth hearth > backup.sql`.
+All state is in Postgres, stored in `./data/postgres` next to `docker-compose.yml`. Back it up with a dump, which is safe
+while the database runs (copying the folder of a running database is not):
+`docker compose exec db pg_dump -U hearth hearth > backup.sql`.
 
 ## Upgrades
 

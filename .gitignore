@@ -11,6 +11,9 @@ android/local.properties
 android/.kotlin/
 *.apk
 relay/.env
+*.jks
+*.keystore
+data/
 relay/*.p8
 relay/*service-account*.json
 

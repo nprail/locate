@@ -12,3 +12,4 @@ site
 .git
 relay/.env
 relay/*.p8
+data

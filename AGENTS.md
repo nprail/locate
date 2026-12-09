@@ -86,6 +86,8 @@ Edit those source files, never `docs-build/`. To add a page, add it to the `page
 - **Android emulator + adb:** if `adb devices` shows nothing, another adb server may own the default port. Check for a
   running `adb -L tcp:<port>` and use `ADB_SERVER_SOCKET`. Pass `-s <serial>` when a real phone is also attached.
 - **Simulators are slow to react:** wait a couple of seconds between taps and screenshots.
+- Git: **no AI co-author tags** (`Co-Authored-By: Claude …` or similar) and no "generated with" lines in commit messages or
+  PR descriptions.
 - Don't put secrets (APNs keys, Firebase service accounts, `.env`) in the repo. `relay/.env` and key files are gitignored.
 
 ## Before you say it's done

@@ -94,8 +94,8 @@ seconds, so the live map stays connected.
 
 ## Backups
 
-All of Hearth's data is in the Postgres container's Docker volume, which **Hyper Backup does not include by default**.
-Make a regular database dump instead:
+All of Hearth's data is in `docker/hearth/data/postgres`. Don't rely on copying that folder while the database is
+running, because the copy may be unusable. Make a regular database dump instead:
 
 1. **Control Panel → Task Scheduler → Create → Scheduled Task → User-defined script.**
 2. **General:** user `root`. **Schedule:** daily. **Task Settings → Run command:**
@@ -123,6 +123,6 @@ version instead, change `:latest` in `docker-compose.yml` to a tag such as `:1.2
 - **App can't reach the server:** check you used `https://` and your domain, that ports 80/443 are forwarded, and that
   the certificate is assigned to the proxy entry.
 - **Changed `POSTGRES_PASSWORD` and now the app can't connect:** Postgres keeps the password from first start. Either
-  put the old password back, or, if you have no data yet, delete the project and its `pgdata` volume under
-  **Container Manager → Volume**, then create the project again.
+  put the old password back, or, if you have no data yet, stop the project, delete the `data/postgres` folder in
+  File Station, then start it again.
 - **Push notifications:** optional, and not part of this setup. See [Push notifications](PUSH.md) to add a relay.
