@@ -27,7 +27,7 @@ export default async function memberRoutes(app: FastifyInstance) {
     if (!rows[0]) throw new HttpError(404, 'not_found', 'No profile photo')
     return reply
       .header('content-type', rows[0].content_type)
-      .header('cache-control', 'private, max-age=31536000, immutable') // clients add ?v=<avatar_at>, so it never goes stale
+      .header('cache-control', 'private, max-age=31536000, immutable') // every client adds ?v=<avatar_at>, so a new photo is a new URL
       .send(rows[0].image)
   })
 

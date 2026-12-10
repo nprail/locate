@@ -12,12 +12,12 @@ import SwiftUI
     func cached(_ m: Member) -> UIImage? { key(m).flatMap { cache.object(forKey: $0 as NSString) } }
 
     func image(for m: Member, api: APIClient?) async -> UIImage? {
-        guard let key = key(m) else { return nil }
+        guard let key = key(m), let at = m.avatarAt else { return nil }
         if let hit = cache.object(forKey: key as NSString) { return hit }
         if let task = loading[key] { return await task.value }
         guard let api else { return nil }
         let task = Task<UIImage?, Never> {
-            guard let data = try? await api.getData("/v1/members/\(m.id)/avatar") else { return nil }
+            guard let data = try? await api.getData("/v1/members/\(m.id)/avatar?v=\(Int(at.timeIntervalSince1970 * 1000))") else { return nil }
             return UIImage(data: data)
         }
         loading[key] = task

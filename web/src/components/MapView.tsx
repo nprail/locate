@@ -171,9 +171,10 @@ export default function MapView(props: Props) {
         const photo = cachedAvatar(mem.id, mem.avatar_at)
         div.style.cssText = `background:${photo ? `center / cover url(${photo})` : colorFor(mem.id)};border:3px solid ${ring};opacity:${mem.paused_at || mem.stale ? 0.75 : 1};transform:${mem.id === selectedId ? 'scale(1.25)' : 'none'};z-index:${mem.id === selectedId ? 2 : 1}`
         div.textContent = photo ? '' : initials(mem.name)
+        // Which photo this marker wants, so a load that finishes late can tell it has been superseded.
+        const key = mem.avatar_at ? `${mem.id}|${mem.avatar_at}` : ''
+        div.dataset.av = key
         if (mem.avatar_at && !photo) {
-          const key = `${mem.id}|${mem.avatar_at}`
-          div.dataset.av = key
           loadAvatar(mem.id, mem.avatar_at).then((u) => {
             if (u && div.dataset.av === key) (div.style.background = `center / cover url(${u})`, (div.textContent = ''))
           })

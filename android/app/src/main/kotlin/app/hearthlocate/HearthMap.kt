@@ -149,7 +149,9 @@ fun HearthMap(
     // Keep the data in sync with the inputs.
     // Photos arrive after the markers are first drawn; bump this to redraw them.
     var photos by remember { mutableIntStateOf(0) }
-    LaunchedEffect(members) {
+    // Keyed on the photo versions only, so a live position update neither restarts the loads nor retries a failed one.
+    val photoKeys = members.map { it.id to it.avatarAt }
+    LaunchedEffect(photoKeys) {
         for (mem in members) if (mem.avatarAt != null && Avatars.cached(mem.id, mem.avatarAt) == null && Avatars.load(mem.id, mem.avatarAt) != null) photos++
     }
     LaunchedEffect(styleReady, members, places, trail, draft, photos) {

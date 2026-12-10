@@ -51,6 +51,7 @@
 		A0000000000000000000E001 /* Exceptions for "App" folder in "HearthLocate" target */ = {
 			isa = PBXFileSystemSynchronizedBuildFileExceptionSet;
 			membershipExceptions = (
+				HearthLocate.entitlements,
 				Info.plist,
 			);
 			target = 07207870898B384FE818092E /* HearthLocate */;

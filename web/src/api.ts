@@ -132,6 +132,7 @@ export const webDevice = { name: 'Web browser', platform: 'web' as const }
 
 const avatars = new Map<string, Promise<string | null>>()
 const avatarUrls = new Map<string, string>() // the same cache, once loaded, for code that can't await
+const avatarLatest = new Map<string, string>() // member id -> the key of the newest photo, so older ones can be freed
 
 /** The loaded photo's object URL, if we already have it. */
 export const cachedAvatar = (id: string, at: string | null) => (at ? avatarUrls.get(`${id}|${at}`) : undefined)
@@ -142,15 +143,29 @@ export function loadAvatar(id: string, at: string | null): Promise<string | null
   let p = avatars.get(key)
   if (!p) {
     const token = tokenStore.get()
-    p = fetch(`/v1/members/${id}/avatar`, { headers: token ? { authorization: `Bearer ${token}` } : {} })
+    // `?v=` makes each photo its own URL, so the long-lived HTTP cache can't serve an older one.
+    p = fetch(`/v1/members/${id}/avatar?v=${encodeURIComponent(at)}`, { headers: token ? { authorization: `Bearer ${token}` } : {} })
       .then((r) => (r.ok ? r.blob() : null))
       .then((b) => {
         if (!b) return null
         const url = URL.createObjectURL(b)
         avatarUrls.set(key, url)
+        // Free the member's previous photo; its Avatar re-renders with this one.
+        const old = avatarLatest.get(id)
+        if (old && old !== key) {
+          const u = avatarUrls.get(old)
+          if (u) URL.revokeObjectURL(u)
+          avatarUrls.delete(old)
+          avatars.delete(old)
+        }
+        avatarLatest.set(id, key)
         return url
       })
       .catch(() => null)
+      .then((u) => {
+        if (!u) avatars.delete(key) // don't remember a failure: the next render retries
+        return u
+      })
     avatars.set(key, p)
   }
   return p
