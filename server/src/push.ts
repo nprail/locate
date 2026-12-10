@@ -7,7 +7,7 @@ export interface PushMessage {
   event_id: string // opaque; the app fetches GET /v1/events/:id to build the real text
 }
 
-/** Add new delivery methods (ntfy, self-built APNs/FCM) by implementing this. */
+/** Delivers pushes. The relay is the only real implementation; the log provider is used when none is configured. */
 export interface PushProvider {
   /** Returns targets the provider reports as permanently invalid, so they can be forgotten. */
   send(messages: PushMessage[]): Promise<string[]>

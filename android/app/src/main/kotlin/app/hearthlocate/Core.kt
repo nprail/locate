@@ -89,6 +89,7 @@ class Core(val ctx: Context) {
         if (creds.value == null) return
         store.start()
         reportPermission()
+        Push.register(this)
         LocationService.startIfAllowed(ctx)
     }
 

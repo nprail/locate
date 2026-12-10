@@ -37,7 +37,7 @@ A provider you don't configure is simply unavailable: its notifications are repo
 The app needs the *Push Notifications* capability (already in `ios/App/HearthLocate.entitlements`).
 
 **FCM.** Firebase console → Project settings → Service accounts → *Generate new private key*. Use the JSON as
-`FCM_SERVICE_ACCOUNT`. (The Android app also needs the Firebase client side, see [docs/PUSH.md](../docs/PUSH.md).)
+`FCM_SERVICE_ACCOUNT`. (The Android app needs the matching client values at build time, see [android/README.md](../android/README.md#push-fcm).)
 
 ## API
 

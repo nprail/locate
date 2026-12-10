@@ -11,8 +11,8 @@ import java.time.Duration
 import java.time.Instant
 
 /**
- * Local notifications. Without FCM, arrive/leave alerts come from the live WebSocket, which the location
- * service keeps open. (FCM would add alerts while the process is dead; see android/README.md.)
+ * Notifications. Alerts come from the live WebSocket while the process is alive and from FCM ([Push]) when it
+ * isn't. Both use the event id as the notification id, so an event seen both ways shows once.
  */
 object Notifier {
     private const val EVENTS = "events"
@@ -33,6 +33,14 @@ object Notifier {
     fun sharing(ctx: Context, text: String) = NotificationCompat.Builder(ctx, SHARING)
         .setSmallIcon(R.drawable.ic_stat).setContentTitle("Hearth Locate").setContentText(text)
         .setOngoing(true).setSilent(true).setContentIntent(openApp(ctx)).build()
+
+    /** Plain alert from the relay's generic text, for when the real event can't be fetched. */
+    fun generic(ctx: Context, eventId: String, title: String, body: String) {
+        if (!Sys.notifications(ctx)) return
+        val n = NotificationCompat.Builder(ctx, EVENTS).setSmallIcon(R.drawable.ic_stat)
+            .setContentTitle(title).setContentText(body).setAutoCancel(true).setContentIntent(openApp(ctx)).build()
+        NotificationManagerCompat.from(ctx).notify(eventId.hashCode(), n)
+    }
 
     /** Mirrors the server's push audiences: others get arrive/leave/stale/permission; admins get a child's pause. */
     fun maybeNotify(core: Core, e: EventItem) {

@@ -8,6 +8,7 @@ class HearthApp : Application() {
         super.onCreate()
         core = Core(this)
         Notifier.createChannels(this)
+        Push.init(this)
         MapLibre.getInstance(this)
         core.start()
     }

@@ -17,6 +17,17 @@ android {
         versionName = System.getenv("HEARTH_VERSION_NAME") ?: "0.1.0"
     }
 
+    // Push (FCM). Supplied by the environment like signing, so no Firebase project is baked into the repo. Leave
+    // them unset and the app builds without push, using its live connection for alerts. See android/README.md.
+    defaultConfig {
+        for ((field, env) in listOf(
+            "FIREBASE_PROJECT_ID" to "HEARTH_FIREBASE_PROJECT_ID",
+            "FIREBASE_APP_ID" to "HEARTH_FIREBASE_APP_ID",
+            "FIREBASE_API_KEY" to "HEARTH_FIREBASE_API_KEY",
+            "FIREBASE_SENDER_ID" to "HEARTH_FIREBASE_SENDER_ID",
+        )) buildConfigField("String", field, "\"${System.getenv(env) ?: ""}\"")
+    }
+
     // Release signing comes from the environment, so no key or password lives in the repo. Without it,
     // assembleRelease still works but produces an unsigned APK. See android/README.md.
     val keystore = System.getenv("HEARTH_KEYSTORE")
@@ -47,7 +58,7 @@ android {
         targetCompatibility = JavaVersion.VERSION_17
     }
     kotlin { compilerOptions { jvmTarget.set(org.jetbrains.kotlin.gradle.dsl.JvmTarget.JVM_17) } }
-    buildFeatures { compose = true }
+    buildFeatures { compose = true; buildConfig = true }
 }
 
 dependencies {
@@ -60,6 +71,8 @@ dependencies {
     implementation("org.jetbrains.kotlinx:kotlinx-coroutines-android:1.10.2")
     implementation("com.squareup.okhttp3:okhttp:4.12.0")   // HTTP + WebSocket
     implementation("org.maplibre.gl:android-sdk:13.8.0")   // vector map (OpenFreeMap by default); no analytics
+    implementation(platform("com.google.firebase:firebase-bom:34.4.0"))
+    implementation("com.google.firebase:firebase-messaging")       // FCM only: no analytics, no google-services plugin
     implementation("com.journeyapps:zxing-android-embedded:4.3.0") // invite QR scanner: camera + ZXing, no Play Services
 
     testImplementation("junit:junit:4.13.2")

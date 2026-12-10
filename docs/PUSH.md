@@ -9,8 +9,9 @@ The relay lives in [`relay/`](../relay/README.md): about 300 lines, no dependenc
 (it needs your Apple `.p8` key and/or Firebase service account) and set `PUSH_RELAY_URL` on your server.
 
 **Status.** The relay is tested against mock APNs and FCM servers; delivery to a real device has not been verified yet.
-The iOS app is wired up (token registration and the notification extension). The Android app is **not** wired up for FCM
-yet and gets its alerts from its live connection instead. The project does not run a hosted relay yet, so official
+Both apps are wired up (token registration; iOS has a notification extension, Android builds the alert in a messaging
+service), but both are untested against real APNs and FCM. Android push is opt-in at build time (see
+[android/README.md](../android/README.md#push-fcm)); without it the app gets alerts from its live connection. The project does not run a hosted relay yet, so official
 store builds would need one.
 
 ## What goes over the wire
@@ -40,9 +41,9 @@ best-effort and never fails the request that caused it.
   the `event_id` as a **top-level key** of the APNs payload (beside `aps`, not inside it), which is where the
   extension reads it. A Notification Service Extension calls `GET /v1/events/{event_id}` with the
   device token and rewrites the title/body. If the fetch fails, the generic text is shown.
-- **Android (not implemented yet):** the relay sends a high-priority FCM *data* message, and the app is meant to fetch
-  the event and build the notification locally (always showing one, to avoid FCM priority downgrades). Today the app
-  builds its notifications from its live connection instead.
+- **Android:** the relay sends a high-priority FCM *data* message. `PushService` fetches the event with
+  `GET /v1/events/{event_id}` (and the member list if the process was cold) and builds the notification locally. If the
+  fetch fails it shows the generic `title`/`body` from the message.
 
 Event text is built client-side from `type`, `user_id` (look up in `/v1/members`) and `place_name`.
 
@@ -67,11 +68,6 @@ Send `null` for both to unregister.
 | `paused`, `resumed` by an adult | nobody (visible in the app and timeline) |
 
 Events older than 15 minutes (replayed from an offline queue) are recorded but not pushed.
-
-## Adding another provider
-
-Implement `PushProvider` in `server/src/push.ts` (`send(messages) → invalid targets`) and select it in
-`createPushProvider`. ntfy/UnifiedPush and self-built APNs/FCM are planned this way.
 
 ## Without a relay
 

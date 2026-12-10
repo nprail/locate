@@ -45,6 +45,10 @@ jobs:
       HEARTH_KEYSTORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
       HEARTH_KEY_ALIAS: ${{ secrets.ANDROID_KEY_ALIAS }}
       HEARTH_KEY_PASSWORD: ${{ secrets.ANDROID_KEY_PASSWORD }}
+      HEARTH_FIREBASE_PROJECT_ID: ${{ secrets.FIREBASE_PROJECT_ID }} # optional: push is off when unset
+      HEARTH_FIREBASE_APP_ID: ${{ secrets.FIREBASE_APP_ID }}
+      HEARTH_FIREBASE_API_KEY: ${{ secrets.FIREBASE_API_KEY }}
+      HEARTH_FIREBASE_SENDER_ID: ${{ secrets.FIREBASE_SENDER_ID }}
       HEARTH_VERSION_CODE: ${{ github.run_number }} # always increases, which Android requires for updates
     steps:
       - uses: actions/checkout@v4
