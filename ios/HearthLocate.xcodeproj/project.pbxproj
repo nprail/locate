@@ -47,9 +47,23 @@
 		7A2C2EB442336B732C66F027 /* NotificationService.appex */ = {isa = PBXFileReference; explicitFileType = "wrapper.app-extension"; includeInIndex = 0; path = NotificationService.appex; sourceTree = BUILT_PRODUCTS_DIR; };
 /* End PBXFileReference section */
 
+/* Begin PBXFileSystemSynchronizedBuildFileExceptionSet section */
+		A0000000000000000000E001 /* Exceptions for "App" folder in "HearthLocate" target */ = {
+			isa = PBXFileSystemSynchronizedBuildFileExceptionSet;
+			membershipExceptions = (
+				HearthLocate.entitlements,
+				Info.plist,
+			);
+			target = 07207870898B384FE818092E /* HearthLocate */;
+		};
+/* End PBXFileSystemSynchronizedBuildFileExceptionSet section */
+
 /* Begin PBXFileSystemSynchronizedRootGroup section */
 		A0000000000000000000A001 /* App */ = {
 			isa = PBXFileSystemSynchronizedRootGroup;
+			exceptions = (
+				A0000000000000000000E001 /* Exceptions for "App" folder in "HearthLocate" target */,
+			);
 			path = App;
 			sourceTree = "<group>";
 		};
@@ -100,6 +114,7 @@
 			buildConfigurationList = CE497483889832C2A1B97090 /* Build configuration list for PBXNativeTarget "HearthLocate" */;
 			buildPhases = (
 				02191CC9065A421544B6F497 /* Sources */,
+				A0000000000000000000F001 /* Resources */,
 				6EDCBDA94E1B226BF34FF0CA /* Embed Foundation Extensions */,
 			);
 			buildRules = (
@@ -194,6 +209,16 @@
 			);
 		};
 /* End PBXProject section */
+
+/* Begin PBXResourcesBuildPhase section */
+		A0000000000000000000F001 /* Resources */ = {
+			isa = PBXResourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+/* End PBXResourcesBuildPhase section */
 
 /* Begin PBXSourcesBuildPhase section */
 		02191CC9065A421544B6F497 /* Sources */ = {
