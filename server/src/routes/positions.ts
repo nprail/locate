@@ -5,6 +5,7 @@ import type { Ctx } from '../context.js'
 import { haversineM, nextInside } from '../geofence.js'
 import { broadcastMember, updateDevice } from '../members.js'
 import { recordEvent } from '../notify.js'
+import { trackTrips, type Fix } from '../trips.js'
 import { HttpError } from '../errors.js'
 
 const position = z.object({
@@ -62,7 +63,7 @@ export default async function positionRoutes(app: FastifyInstance) {
       })
       .parse(req.body)
 
-    const dev = await db.query('SELECT platform, last_position_at FROM devices WHERE id = $1', [auth.device_id])
+    const dev = await db.query('SELECT platform, last_position_at, last_lat, last_lon, last_accuracy, last_speed FROM devices WHERE id = $1', [auth.device_id])
     if (dev.rows[0].platform === 'web') throw new HttpError(403, 'forbidden', 'The web app does not share location')
     if (body.location_permission) await updateDevice(ctx, auth, { location_permission: body.location_permission })
 
@@ -95,6 +96,14 @@ export default async function positionRoutes(app: FastifyInstance) {
     const since: Date | null = dev.rows[0].last_position_at
     const fresh = fixes.filter((p) => !since || p.ts > since)
     for (const p of fresh) await runGeofences(ctx, auth.circle_id, auth.user_id, p)
+    if (fresh.length) {
+      const d = dev.rows[0]
+      const prev: Fix | null =
+        d.last_position_at && d.last_lat != null
+          ? { ts: d.last_position_at, lat: d.last_lat, lon: d.last_lon, accuracy: d.last_accuracy, speed: d.last_speed }
+          : null
+      await trackTrips(ctx, auth.circle_id, auth.user_id, prev, fresh)
+    }
     if (fresh.length) {
       const last = fresh[fresh.length - 1]
       await db.query(

@@ -22,6 +22,7 @@ struct Member: Codable, Identifiable, Hashable {
     var stale: Bool
     var locationPermission: String?
     var placeIds: [String]
+    var tripSince: Date? // set while the person is on a trip
     var location: MemberLocation?
     var isPaused: Bool { pausedAt != nil }
 }
@@ -54,7 +55,31 @@ struct Fix: Codable, Hashable {
     var source: String?
 }
 
-struct HouseholdSettings: Codable { var name: String; var retentionDays: Int; var staleMinutes: Int }
+struct HouseholdSettings: Codable { var name: String; var retentionDays: Int; var tripRetentionDays: Int?; var staleMinutes: Int }
+
+enum TripMode: String, Codable { case walk, bike, drive }
+
+/// A trip derived by the server from position fixes. `mode` is nil until the trip ends.
+struct Trip: Codable, Identifiable, Hashable {
+    var id: String
+    var userId: String
+    var status: String // "active" or "done"
+    var mode: TripMode?
+    var startedAt: Date
+    var endedAt: Date?
+    var distanceM: Double
+    var maxSpeed: Double // m/s
+    var startLat: Double
+    var startLon: Double
+    var startPlace: String?
+    var endLat: Double?
+    var endLon: Double?
+    var endPlace: String?
+    var isActive: Bool { status == "active" }
+}
+
+/// GET /v1/trips/{id} adds the simplified path, as [lat, lon] pairs.
+struct TripPath: Decodable { var path: [[Double]] }
 struct AppConfig: Codable { var needsSetup: Bool }
 struct UserRef: Codable { var id: String; var name: String; var role: Role }
 struct SessionResponse: Codable { var token: String; var deviceId: String; var user: UserRef }

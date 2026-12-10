@@ -37,6 +37,7 @@ fun MapScreen(modifier: Modifier = Modifier) {
     var selectedId by remember { mutableStateOf<String?>(null) }
     var trail by remember { mutableStateOf<List<LatLng>>(emptyList()) }
     var flyTo by remember { mutableStateOf<FlyTo?>(null) }
+    var tripsFor by remember { mutableStateOf<String?>(null) }
     val selected = members.firstOrNull { it.id == selectedId }
 
     fun select(m: Member) {
@@ -57,7 +58,7 @@ fun MapScreen(modifier: Modifier = Modifier) {
                 Detail(selected, places, trail, onTrail = { show ->
                     trail = emptyList()
                     if (show) selectedId?.let { id -> trailFor(id) { trail = it } }
-                }, onClose = { selectedId = null; trail = emptyList() })
+                }, onTrips = { tripsFor = selected.id }, onClose = { selectedId = null; trail = emptyList() })
             }
             LazyRow(contentPadding = androidx.compose.foundation.layout.PaddingValues(horizontal = 12.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 items(members, key = { it.id }) { m ->
@@ -79,6 +80,9 @@ fun MapScreen(modifier: Modifier = Modifier) {
                 }
             }
         }
+
+        // Trips cover the map; the map underneath keeps its camera.
+        tripsFor?.let { id -> androidx.compose.material3.Surface(Modifier.fillMaxSize()) { TripsScreen(Modifier, id) { tripsFor = null } } }
     }
 }
 
@@ -93,7 +97,7 @@ private fun trailFor(id: String, set: (List<LatLng>) -> Unit) {
 }
 
 @Composable
-private fun Detail(m: Member, places: List<Place>, trail: List<LatLng>, onTrail: (Boolean) -> Unit, onClose: () -> Unit) {
+private fun Detail(m: Member, places: List<Place>, trail: List<LatLng>, onTrail: (Boolean) -> Unit, onTrips: () -> Unit, onClose: () -> Unit) {
     val s = statusOf(m, places)
     Card(Modifier.padding(horizontal = 12.dp).padding(bottom = 8.dp)) {
         Column(Modifier.padding(16.dp)) {
@@ -103,6 +107,7 @@ private fun Detail(m: Member, places: List<Place>, trail: List<LatLng>, onTrail:
                     Text(m.name, fontWeight = FontWeight.Bold, fontSize = 18.sp)
                     Text(s.text, color = s.color, fontSize = 14.sp)
                 }
+                androidx.compose.material3.TextButton(onTrips) { Text("Trips") }
                 androidx.compose.material3.TextButton(onClose) { Text("Close") }
             }
             m.location?.let {

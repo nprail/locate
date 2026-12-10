@@ -39,6 +39,8 @@ address. Release builds refuse cleartext traffic.
 - **Upload:** every fix goes to a persisted queue (`filesDir/position-queue.json`), sent oldest-first in batches of
   200 to `POST /v1/positions`. Retries with backoff, flushes when the network returns, drops batches the server
   rejects permanently (4xx), signs out on 401, and stops and clears when the server says the user is paused.
+- **Trips:** tap a person on the map, then Trips, for their trip list; a trip shows a route map, distance, time and
+  speeds (miles in US/GB/LR/MM, else km). The server detects trips; the app only displays them.
 - **Sharing is always visible:** the notification, plus a banner on the map and Me tab that says what's wrong when
   sharing isn't working.
 - **Diagnostics** ("why am I not updating?"): permission level, precise vs approximate, phone location switch, whether
@@ -55,17 +57,31 @@ address. Release builds refuse cleartext traffic.
 
 Credentials are kept in app-private storage; the token is encrypted with an Android Keystore key.
 
-## Push (FCM) is not wired up
+## Push (FCM)
 
-The spec calls for FCM data messages through a push relay. The relay is built ([relay/](../relay/README.md)) and
-supports FCM, but the Android app doesn't use it yet: that needs a Firebase project and a `google-services.json`
-tied to whoever signs the app, and nobody hosts a project relay for store builds. Until then, alerts
-come from the live connection while the foreground service runs (which is whenever you're signed in with location
-permission), so a normal phone gets them. They would be missed only if the OS kills the process.
+Optional. Without it, alerts come from the live connection while the foreground service runs (whenever you're signed
+in with location permission), and are missed only if the OS kills the process. With it, the relay can wake the app
+even then ([docs/PUSH.md](../docs/PUSH.md)).
 
-To add FCM later: add the Firebase Messaging dependency and `google-services.json`, extend
-`FirebaseMessagingService`, send the token with `PATCH /v1/devices/me` (`push_provider: "fcm"`, `push_target`), and on
-a message call `GET /v1/events/{event_id}` then `Notifier.maybeNotify`. See [docs/PUSH.md](../docs/PUSH.md).
+The app uses Firebase Messaging only (no analytics, no `google-services` plugin). Instead of `google-services.json`, the
+Firebase client values are read from the environment at build time, like the signing key. Create a Firebase project, add
+an Android app with id `app.hearthlocate` (or your own), and take the values from *Project settings*:
+
+| Variable | Firebase field |
+|---|---|
+| `HEARTH_FIREBASE_PROJECT_ID` | Project ID |
+| `HEARTH_FIREBASE_APP_ID` | App ID (`1:…:android:…`) |
+| `HEARTH_FIREBASE_API_KEY` | Web API key / `current_key` |
+| `HEARTH_FIREBASE_SENDER_ID` | Project number / sender ID |
+
+Set all four (as CI secrets for the release build) and run the relay with that project's service account
+(`FCM_SERVICE_ACCOUNT`, see [relay/](../relay/README.md)). If any is empty the app builds with push off.
+
+How it works: on sign-in the app registers its FCM token with `PATCH /v1/devices/me`. The relay sends a high-priority
+data message holding only an opaque `event_id`; `PushService` fetches that event and member list from your server and
+builds the notification locally. If the fetch fails it shows the relay's generic text. An event delivered both over
+push and the live connection shows once (the event id is the notification id). Registration problems appear in
+Diagnostics. FCM needs Google Play services, so phones without them keep using the live connection.
 
 ## Layout
 
@@ -74,6 +90,7 @@ app/src/main/kotlin/app/hearthlocate/
   HearthApp.kt          Application: creates Core, channels, MapLibre
   HearthMap.kt          The one MapLibre map composable (places, members, trail, draft circle)
   PlacesScreen.kt       Places list + admin editor
+  TripsScreen.kt        Trip list and trip detail with route map
   Core.kt               Shared state: credentials, sign-in/out, pause, authenticated API calls
   Api.kt                OkHttp wrapper, ApiError, Vault (Keystore-encrypted token)
   Models.kt             API types + org.json parsing, event text, invite-link parser

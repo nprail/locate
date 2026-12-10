@@ -59,4 +59,40 @@ class ModelsTest {
         assertEquals("wss://fam.example.com/v1/live", Api.liveUrl("https://fam.example.com"))
         assertEquals("ws://10.0.2.2:8080/v1/live", Api.liveUrl("http://10.0.2.2:8080/"))
     }
+
+    private val tripJson = """{"id":"t1","user_id":"u1","status":"done","mode":"drive","started_at":"2026-12-09T08:00:00.000Z",
+        "ended_at":"2026-12-09T08:10:00.000Z","distance_m":5400.4,"max_speed":9,"start_lat":45.5,"start_lon":-122.6,
+        "start_place":"Home","end_lat":45.6,"end_lon":-122.5,"end_place":null}"""
+
+    @Test fun parsesTrips() {
+        val t = parseTrip(JSONObject(tripJson))
+        assertEquals(TripMode.DRIVE, t.mode)
+        assertFalse(t.active)
+        assertEquals("Home → Away", t.title)
+        assertEquals(600, t.duration.seconds)
+        assertEquals(9.0, t.averageSpeed, 0.01)
+        val live = parseTrip(JSONObject(tripJson.replace("\"done\"", "\"active\"").replace("\"mode\":\"drive\"", "\"mode\":null")))
+        assertNull(live.mode)
+        assertEquals("Home → …", live.title)
+    }
+
+    @Test fun parsesTripPathAndMemberTripState() {
+        assertEquals(listOf(45.5 to -122.6, 45.6 to -122.5), parseTripPath(JSONObject("""{"path":[[45.5,-122.6],[45.6,-122.5]]}""")))
+        val m = parseMember(JSONObject("""{"id":"u1","name":"A","role":"member","paused_at":null,"stale":false,"location_permission":null,
+            "place_ids":[],"trip_since":"2026-12-09T08:00:00Z","location":null}"""))
+        assertEquals(Instant.parse("2026-12-09T08:00:00Z"), m.tripSince)
+    }
+
+    @Test fun parsesTripRetentionSetting() {
+        assertNull(parseSettings(JSONObject("""{"name":"H","retention_days":30,"trip_retention_days":null,"stale_minutes":30}""")).tripRetentionDays)
+        assertEquals(90, parseSettings(JSONObject("""{"name":"H","retention_days":30,"trip_retention_days":90,"stale_minutes":30}""")).tripRetentionDays)
+    }
+
+    @Test fun distancesAndSpeedsFollowTheRegion() {
+        assertEquals("3.4 mi", distanceText(5400.0, "US"))
+        assertEquals("5.4 km", distanceText(5400.0, "DE"))
+        assertEquals("240 m", distanceText(240.0, "DE"))
+        assertEquals("20 mph", speedText(9.0, "US"))
+        assertEquals("32 km/h", speedText(9.0, "DE"))
+    }
 }

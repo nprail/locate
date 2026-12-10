@@ -60,6 +60,7 @@ components:
         stale: { type: boolean }
         location_permission: { type: string, enum: [always, while_in_use, denied], nullable: true }
         place_ids: { type: array, items: { type: string, format: uuid } }
+        trip_since: { type: string, format: date-time, nullable: true, description: Set while the member is on a trip }
         location:
           nullable: true
           type: object
@@ -99,11 +100,35 @@ components:
         place_name: { type: string, nullable: true }
         type: { type: string, enum: [arrive, leave, paused, resumed, stale, permission_revoked] }
         ts: { type: string, format: date-time }
+    Trip:
+      type: object
+      properties:
+        id: { type: string, format: uuid }
+        user_id: { type: string, format: uuid }
+        status: { type: string, enum: [active, done] }
+        mode: { type: string, enum: [walk, bike, drive], nullable: true, description: null until the trip ends }
+        started_at: { type: string, format: date-time }
+        ended_at: { type: string, format: date-time, nullable: true }
+        distance_m: { type: number }
+        max_speed: { type: number, description: m/s }
+        start_lat: { type: number }
+        start_lon: { type: number }
+        start_place: { type: string, nullable: true }
+        end_lat: { type: number, nullable: true }
+        end_lon: { type: number, nullable: true }
+        end_place: { type: string, nullable: true }
+    TripDetail:
+      allOf:
+        - { $ref: "#/components/schemas/Trip" }
+        - type: object
+          properties:
+            path: { type: array, items: { type: array, items: { type: number }, minItems: 2, maxItems: 2 }, description: "[lat, lon] pairs, simplified" }
     Settings:
       type: object
       properties:
         name: { type: string }
         retention_days: { type: integer, minimum: 1, maximum: 3650 }
+        trip_retention_days: { type: integer, minimum: 1, maximum: 3650, nullable: true, description: null keeps trips forever }
         stale_minutes: { type: integer, minimum: 5, maximum: 1440 }
   parameters:
     Id: { name: id, in: path, required: true, schema: { type: string, format: uuid } }
@@ -371,6 +396,21 @@ paths:
       parameters: [{ $ref: "#/components/parameters/Id" }]
       responses:
         "200": { description: OK, content: { application/json: { schema: { $ref: "#/components/schemas/Event" } } } }
+  /v1/trips:
+    get:
+      summary: Trips, newest first
+      parameters:
+        - { name: user_id, in: query, schema: { type: string, format: uuid } }
+        - { name: limit, in: query, schema: { type: integer, default: 50, maximum: 200 } }
+        - { name: before, in: query, schema: { type: string, format: date-time }, description: Page with the last started_at }
+      responses:
+        "200": { description: OK, content: { application/json: { schema: { type: array, items: { $ref: "#/components/schemas/Trip" } } } } }
+  /v1/trips/{id}:
+    get:
+      summary: One trip with its path
+      parameters: [{ $ref: "#/components/parameters/Id" }]
+      responses:
+        "200": { description: OK, content: { application/json: { schema: { $ref: "#/components/schemas/TripDetail" } } } }
   /v1/settings:
     get:
       summary: Household settings

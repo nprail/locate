@@ -10,6 +10,7 @@ export interface Member {
   stale: boolean
   location_permission: 'always' | 'while_in_use' | 'denied' | null
   place_ids: string[]
+  trip_since: string | null // set while the person is on a trip
   location: {
     lat: number
     lon: number
@@ -37,7 +38,28 @@ export interface EventItem {
 export interface Settings {
   name: string
   retention_days: number
+  trip_retention_days: number | null // null = keep trips forever
   stale_minutes: number
+}
+export type TripMode = 'walk' | 'bike' | 'drive'
+export interface Trip {
+  id: string
+  user_id: string
+  status: 'active' | 'done'
+  mode: TripMode | null // null until the trip ends
+  started_at: string
+  ended_at: string | null
+  distance_m: number
+  max_speed: number // m/s
+  start_lat: number
+  start_lon: number
+  start_place: string | null
+  end_lat: number | null
+  end_lon: number | null
+  end_place: string | null
+}
+export interface TripDetail extends Trip {
+  path: [number, number][] // [lat, lon], simplified
 }
 export interface Device {
   id: string

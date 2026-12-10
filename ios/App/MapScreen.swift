@@ -65,6 +65,7 @@ struct MemberDetailView: View {
     @Environment(AppModel.self) private var model
     let memberId: String
     @State private var track: [Fix] = []
+    @State private var trips: [Trip] = []
     @State private var loading = true
 
     private var member: Member? { model.store.member(memberId) }
@@ -100,6 +101,11 @@ struct MemberDetailView: View {
                             Text("\(track.count) points · \(Int(distance(track))) m travelled").font(.footnote).foregroundStyle(.secondary)
                         }
                     }
+                    Section("Trips") {
+                        if trips.isEmpty { Text("No trips yet.").foregroundStyle(.secondary) }
+                        ForEach(trips) { t in NavigationLink { TripDetailView(trip: t) } label: { TripRow(trip: t) } }
+                        NavigationLink("All trips") { TripsView(memberId: memberId) }
+                    }
                     let events = model.store.events.filter { $0.userId == memberId }.prefix(8)
                     if !events.isEmpty {
                         Section("Recent") {
@@ -116,6 +122,8 @@ struct MemberDetailView: View {
                 .navigationTitle(m.name).navigationBarTitleDisplayMode(.inline)
             }
         }
+        // Refresh the short trip list when a trip starts or ends.
+        .task(id: member?.tripSince) { trips = (try? await model.api?.get("/v1/trips?user_id=\(memberId)&limit=3")) ?? [] }
         .task {
             let from = ISO8601DateFormatter().string(from: Date().addingTimeInterval(-86400))
             track = (try? await model.api?.get("/v1/members/\(memberId)/history?from=\(from)&limit=5000")) ?? []

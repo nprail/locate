@@ -1,9 +1,9 @@
 import { useEffect, useMemo, useState } from 'react'
-import { api, type EventItem, type Track } from '../api'
+import { api, type EventItem, type Track, type Trip, type TripDetail } from '../api'
 import MapView from '../components/MapView'
 import { PageTitle } from '../components/ui'
 import { useLive, useSession } from '../store'
-import { clock, describeEvent, distanceM, km } from '../util'
+import { clock, describeEvent, distanceM, durationText, km, modeLabel, tripRoute } from '../util'
 
 const localDate = (d = new Date()) => new Date(d.getTime() - d.getTimezoneOffset() * 60000).toISOString().slice(0, 10)
 
@@ -15,6 +15,9 @@ export default function History() {
   const [date, setDate] = useState(localDate())
   const [track, setTrack] = useState<Track[]>([])
   const [events, setEvents] = useState<EventItem[]>([])
+  const [trips, setTrips] = useState<Trip[]>([])
+  const [tripId, setTripId] = useState<string | null>(null)
+  const [tripPath, setTripPath] = useState<[number, number][]>([])
   const [idx, setIdx] = useState(0)
   const [loading, setLoading] = useState(false)
 
@@ -28,8 +31,11 @@ export default function History() {
         `/v1/members/${memberId}/history?from=${from.toISOString()}&to=${to.toISOString()}&limit=20000`,
       ),
       api<EventItem[]>('GET', `/v1/events?user_id=${memberId}&limit=200`),
+      api<Trip[]>('GET', `/v1/trips?user_id=${memberId}&before=${to.toISOString()}&limit=100`),
     ])
-      .then(([t, e]) => {
+      .then(([t, e, tr]) => {
+        setTrips(tr.filter((x) => +new Date(x.started_at) >= +from).reverse())
+        setTripId(null)
         setTrack(t)
         setIdx(Math.max(0, t.length - 1))
         setEvents(e.filter((x) => +new Date(x.ts) >= +from && +new Date(x.ts) < +to))
@@ -37,7 +43,13 @@ export default function History() {
       .finally(() => setLoading(false))
   }, [memberId, date])
 
-  const trail = useMemo(() => track.map((p) => [p.lon, p.lat] as [number, number]), [track])
+  // Picking a trip draws just that trip's path (stored with the trip, so it works after raw positions are pruned).
+  useEffect(() => {
+    if (!tripId) return setTripPath([])
+    api<TripDetail>('GET', `/v1/trips/${tripId}`).then((t) => setTripPath(t.path.map(([lat, lon]) => [lon, lat])))
+  }, [tripId])
+  const dayTrail = useMemo(() => track.map((p) => [p.lon, p.lat] as [number, number]), [track])
+  const trail = tripId && tripPath.length ? tripPath : dayTrail
   const distance = useMemo(() => track.reduce((sum, p, i) => (i ? sum + distanceM(track[i - 1], p) : 0), 0), [track])
   const cur = track[idx]
   const name = members.find((m) => m.id === memberId)?.name ?? ''
@@ -94,6 +106,32 @@ export default function History() {
               {clock(track[track.length - 1].ts)}
             </p>
           </>
+        )}
+
+        {trips.length > 0 && (
+          <div>
+            <h2 className="mb-1 text-xs font-semibold uppercase tracking-wide text-stone-500">Trips</h2>
+            <ul className="space-y-1">
+              {trips.map((t) => (
+                <li key={t.id}>
+                  <button
+                    onClick={() => setTripId(tripId === t.id ? null : t.id)}
+                    className={`w-full rounded-lg p-2 text-left text-sm ${tripId === t.id ? 'bg-hearth-100' : 'hover:bg-stone-100'}`}
+                  >
+                    <span className="flex justify-between gap-2">
+                      <span className="font-medium">{tripRoute(t)}</span>
+                      <span className="shrink-0">{km(t.distance_m)}</span>
+                    </span>
+                    <span className="block text-xs text-stone-600">
+                      {t.mode ? `${modeLabel[t.mode]} · ` : 'In progress · '}
+                      {clock(t.started_at)}–{t.ended_at ? clock(t.ended_at) : 'now'}
+                      {t.ended_at && ` · ${durationText(+new Date(t.ended_at) - +new Date(t.started_at))}`}
+                    </span>
+                  </button>
+                </li>
+              ))}
+            </ul>
+          </div>
         )}
 
         {events.length > 0 && (

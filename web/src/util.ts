@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react'
-import type { EventItem, Member } from './api'
+import type { EventItem, Member, Trip, TripMode } from './api'
 
 /** Re-render every `ms` so relative times ("5 min ago") stay fresh. */
 export function useNow(ms = 30_000) {
@@ -51,6 +51,10 @@ export function statusOf(m: Member, places: { id: string; name: string }[], now:
     .join(', ')
   const when = timeAgo(m.location.at, now)
   if (m.stale) return { label: `Not reporting · ${when}`, tone: 'amber' as const }
+  if (m.trip_since) {
+    const kmh = m.location.speed != null ? ` · ${Math.round(m.location.speed * 3.6)} km/h` : ''
+    return { label: `On a trip${kmh}`, tone: 'green' as const }
+  }
   return { label: `${at ? `At ${at}` : 'Away'} · ${when}`, tone: 'green' as const }
 }
 
@@ -74,3 +78,13 @@ export function distanceM(a: { lat: number; lon: number }, b: { lat: number; lon
 }
 
 export const km = (m: number) => (m < 1000 ? `${Math.round(m)} m` : `${(m / 1000).toFixed(1)} km`)
+
+export const modeLabel: Record<TripMode, string> = { walk: 'Walk', bike: 'Ride', drive: 'Drive' }
+
+export function durationText(ms: number) {
+  const min = Math.max(1, Math.round(ms / 60_000))
+  return min < 60 ? `${min} min` : `${Math.floor(min / 60)} h ${min % 60} min`
+}
+
+/** "Home → School". An unnamed end of a trip is just "Away"; a trip in progress has no end yet. */
+export const tripRoute = (t: Trip) => `${t.start_place ?? 'Away'} → ${t.status === 'active' ? '…' : (t.end_place ?? 'Away')}`

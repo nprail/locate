@@ -50,6 +50,7 @@ export default function Settings() {
       await api<HouseholdSettings>('PATCH', '/v1/settings', {
         name: d.name,
         retention_days: +d.retention_days,
+        trip_retention_days: d.trip_retention_days ? +d.trip_retention_days : null,
         stale_minutes: +d.stale_minutes,
       })
       reload()
@@ -159,6 +160,16 @@ export default function Settings() {
               defaultValue={settings.retention_days}
               required
               hint="Older positions and events are deleted automatically."
+            />
+            <Field
+              label="Keep trips for (days)"
+              name="trip_retention_days"
+              type="number"
+              min={1}
+              max={3650}
+              defaultValue={settings.trip_retention_days ?? ''}
+              placeholder="Forever"
+              hint="Leave empty to keep trips forever. They are small, and kept after the positions behind them are deleted."
             />
             <Field
               label="Alert when silent for (minutes)"

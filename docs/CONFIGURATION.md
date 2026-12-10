@@ -83,7 +83,19 @@ An admin changes these in the web app under **Settings → Household**, or with 
 |---|---|---|---|
 | Household name | the name you chose at setup | | Shown in the apps. |
 | Keep history for (days) | `30` | 1–3650 | Positions and timeline events older than this are deleted by a job that runs hourly. |
+| Keep trips for (days) | forever | 1–3650, or blank | Finished trips older than this are deleted by the same hourly job. Blank keeps them forever. Trips are stored separately from positions, so they outlive the position history above. |
 | Alert when silent for (minutes) | `30` | 5–1440 | If someone who hasn't paused sharing reports nothing for this long, everyone else gets one "stale" alert (checked every minute, once per silence). |
+
+## Trips
+
+The server turns position fixes into trips; the apps don't do anything extra. A trip starts when someone moves at
+walking pace or faster (1.5 m/s) and ends after 5 minutes of being still, or 10 minutes of silence. Trips under
+400 m or 2 minutes are dropped, so a walk to the mailbox or GPS jitter doesn't show up. Fixes with accuracy worse than
+100 m are ignored. Each trip gets a mode from its speed: **drive** if the top speed passed 12 m/s (about 27 mph),
+otherwise **walk** under 2.5 m/s average, **bike** under 6.5 m/s, else drive. A trip records the place it started
+and ended at when there is one, and keeps a simplified path (at most 400 points) so it stays viewable after the
+raw positions are pruned. Everyone in the household sees everyone's trips, the same as the live map. These
+thresholds are constants in `server/src/trips.ts`.
 
 ## Per-person settings
 

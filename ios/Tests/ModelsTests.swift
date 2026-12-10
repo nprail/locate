@@ -39,4 +39,24 @@ final class ModelsTests: XCTestCase {
         let e = EventItem(id: "1", userId: "u", placeId: "p", placeName: "School", type: "arrive", ts: Date())
         XCTAssertEqual(describe(e, name: "Mia"), "Mia arrived at School")
     }
+
+    func testDecodesTripsAndTripState() throws {
+        let json = """
+        {"id":"t1","user_id":"u1","status":"active","mode":null,"started_at":"2026-12-09T08:00:00.000Z","ended_at":null,
+         "distance_m":5400.4,"max_speed":9,"start_lat":45.5,"start_lon":-122.6,"start_place":"Home","end_lat":null,"end_lon":null,"end_place":null}
+        """
+        let t = try JSON.decoder.decode(Trip.self, from: Data(json.utf8))
+        XCTAssertTrue(t.isActive)
+        XCTAssertNil(t.mode)
+        XCTAssertEqual(t.title, "Home → …")
+        let done = try JSON.decoder.decode(Trip.self, from: Data(json.replacingOccurrences(of: "\"active\"", with: "\"done\"").replacingOccurrences(of: "\"mode\":null", with: "\"mode\":\"drive\"").utf8))
+        XCTAssertEqual(done.mode, .drive)
+        XCTAssertEqual(done.title, "Home → Away")
+        let path = try JSON.decoder.decode(TripPath.self, from: Data(#"{"path":[[45.5,-122.6],[45.6,-122.5]]}"#.utf8))
+        XCTAssertEqual(path.path.count, 2)
+        let m = try JSON.decoder.decode(Member.self, from: Data(#"{"id":"u","name":"A","role":"member","paused_at":null,"stale":false,"location_permission":null,"place_ids":[],"trip_since":"2026-12-09T08:00:00Z","location":null}"#.utf8))
+        XCTAssertNotNil(m.tripSince)
+        let s = try JSON.decoder.decode(HouseholdSettings.self, from: Data(#"{"name":"H","retention_days":30,"trip_retention_days":null,"stale_minutes":30}"#.utf8))
+        XCTAssertNil(s.tripRetentionDays)
+    }
 }

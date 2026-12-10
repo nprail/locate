@@ -91,6 +91,7 @@ fun statusOf(m: Member, places: List<Place>): Status {
     if (m.isPaused) return Status("Paused", Orange)
     val loc = m.location ?: return Status("No location yet", Gray)
     val place = m.placeIds.firstNotNullOfOrNull { id -> places.firstOrNull { it.id == id } }
+    if (m.tripSince != null && !m.stale) return Status("On a trip${loc.speed?.let { " · ${speedText(it)}" } ?: ""}", Green)
     return Status("${if (place != null) "At ${place.name}" else "Away"} · ${ago(loc.at)}", if (m.stale) Orange else Green)
 }
 

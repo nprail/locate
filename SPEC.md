@@ -8,12 +8,12 @@ Status: draft v0.6 · Open-source (MIT), self-hosted Life360 replacement.
 - Platforms: iOS and Android.
 - Visibility: everyone in the household sees everyone. Limited circles are post-MVP.
 - Server does **not** terminate TLS. It speaks plain HTTP and is deployed behind a reverse proxy or tunnel (Cloudflare Tunnel, Caddy, nginx, etc.).
-- Push (MVP): native APNs / FCM via the project relay only. ntfy is deferred to post-MVP.
+- Push: native APNs / FCM via the push relay only. No other delivery methods are planned.
 - Web app: React + Tailwind, responsive (mobile and desktop).
 - Home Assistant is out of scope. No HA integration planned.
 - License: MIT.
 - Server: TypeScript/Node.
-- Push model: project relay for MVP. Self-build with own keys is a later option.
+- Push model: push relay only.
 - First app: iOS, then Android.
 - Database: Postgres only (no SQLite option).
 - Name: Hearth Locate (working name, keep for now).
@@ -53,15 +53,16 @@ One household per server instance for MVP. Schema includes `circle_id` from day 
 7. Pause sharing (adults), visible to others
 8. Push via APNs/FCM through the project relay
 9. Responsive web app (React + Tailwind): live map, history, places, member list. Works on phones and desktops, same login
+10. Trips (built after the MVP list): the server derives them from the normal position fixes (start, end, distance,
+    walk/bike/drive from speed, start and end place, simplified route). Retained forever by default, configurable per
+    household. Visible to the whole household like the live map; no per-person opt-out and no driving-behaviour
+    reports. No trip notifications. Details in [docs/CONFIGURATION.md](docs/CONFIGURATION.md#trips).
 
 ### v2
 - Limited circles and per-circle visibility
 - Check-in button and "request location now"
 - Low-battery alerts
-- ntfy / UnifiedPush push option (Google-free Android)
-- Self-build push (own APNs/FCM keys, no relay)
 - Per-place alert rules (who, direction, quiet hours)
-- Trip detection (start, end, distance)
 - Webhooks / generic event API
 - Export (GPX/GeoJSON)
 
@@ -82,27 +83,23 @@ Web app ────────────────────────
 
 ## 6. Push notifications
 
-MVP uses `apns` and `fcm` through the project relay. Code sits behind a `PushProvider` interface so `ntfy` and self-build providers can be added post-MVP without changes elsewhere.
+Push uses `apns` and `fcm` through the push relay, and nothing else.
 
-- **ntfy (post-MVP):** each member's device subscribes to a server-generated private topic. On Android this can also run via UnifiedPush (fully Google-free). On iOS, ntfy's own app is the delivery path and has limits, so treat it as secondary.
 - **APNs / FCM:** require credentials tied to an Apple Developer account and a Firebase project. For an open-source self-hosted project this is the hard part, because the app's push identity belongs to whoever signs and ships the app. Approach:
-  1. **MVP: project push relay.** A minimal relay run by the project holds the APNs/FCM keys. The self-hosted server sends an opaque wake-up payload through it. No location data passes through the relay.
-  3. **Published store apps:** the project ships official apps wired to the relay.
+  1. **Push relay.** A minimal relay holds the APNs/FCM keys. The self-hosted server sends an opaque wake-up payload through it. No location data passes through the relay. Anyone can run their own relay with their own keys.
+  2. **Published store apps:** the project ships official apps wired to the relay.
 - Push payloads carry only an opaque event id plus generic fallback text. The relay, Apple and Google never see names or places.
 - **iOS:** alert push with `mutable-content: 1`. A Notification Service Extension fetches the event from the server (device token shared via keychain access group) and rewrites the title and body before display. If the fetch fails or times out (~30s), the generic fallback text is shown.
 - **Android:** high-priority FCM data-only message handled in `FirebaseMessagingService`. The app fetches the event and builds the notification locally. Always show a notification to avoid FCM priority downgrades.
-- Alternative (post-MVP): encrypt event content with a per-device key inside the payload to skip the fetch.
 
-  2. **Post-MVP: self-build.** Each deployer builds the apps with their own bundle ID and keys. Most private, highest effort.
-
-Decision: relay only for MVP.
+Decision: relay only.
 
 ## 7. Client apps
 
 Native apps are preferred because background location is the core of the product and cross-platform frameworks are fragile here.
 
 - **iOS (Swift/SwiftUI):** CoreLocation with significant-change and region monitoring, "Always" permission onboarding, background modes, APNs. Adaptive accuracy: high while moving, low while stationary.
-- **Android (Kotlin/Compose):** foreground service with persistent notification, background location permission flow, OEM battery-optimization guidance, FCM (UnifiedPush post-MVP).
+- **Android (Kotlin/Compose):** foreground service with persistent notification, background location permission flow, OEM battery-optimization guidance, FCM.
 - **Both:** offline queue with batch upload, device token auth, battery and permission-state reporting, diagnostics screen ("why am I not updating?").
 - API contract defined with OpenAPI. Generate client models for Swift and Kotlin.
 
@@ -115,7 +112,8 @@ Native apps are preferred because background location is the core of the product
 - `positions(id, device_id, ts, lat, lon, accuracy, speed, battery, source)`
 - `places(id, circle_id, name, lat, lon, radius_m)`
 - `events(id, user_id, place_id, type, ts)`
-- Retention job prunes positions beyond the configured window.
+- `trips(id, user_id, status, started_at, ended_at, start/end lat, lon, place, distance_m, max_speed, mode, path)`
+- Retention job prunes positions and events beyond the configured window, and trips beyond the trip window (none by default).
 
 ## 9. Security and privacy
 
@@ -131,11 +129,11 @@ Native apps are preferred because background location is the core of the product
 | Risk | Mitigation |
 |---|---|
 | OS or OEM kills background location | Native code, battery prompts, diagnostics screen, stale alert |
-| Push credentials for open source | Relay or self-build model (section 6) |
+| Push credentials for open source | Push relay (section 6) |
 | Geofence flapping | Hysteresis and accuracy thresholds |
 | App store review and distribution | TestFlight, F-Droid, sideload; or self-build |
 | Two native apps to maintain | Keep apps thin; logic on server; OpenAPI contract |
-| Relay is a single point of failure for push | Keep it stateless and tiny; document self-build later |
+| Relay is a single point of failure for push | Keep it stateless and tiny; anyone can run their own |
 
 ## 11. Milestones
 

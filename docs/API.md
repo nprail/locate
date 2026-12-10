@@ -66,7 +66,9 @@ and call the accept endpoint themselves.
 | `GET /v1/places` | Places |
 | `GET /v1/events?limit&before&user_id` | Timeline, newest first. Page with `before=<last ts>`. |
 | `GET /v1/events/{id}` | One event (what a push notification points at) |
-| `GET /v1/settings` | `{name, retention_days, stale_minutes}` |
+| `GET /v1/trips?user_id&limit&before` | Trips, newest first (default 50, max 200). Page with `before=<last started_at>`. Finished and in-progress only. |
+| `GET /v1/trips/{id}` | One trip plus `path`: `[[lat, lon], …]`, simplified. For an in-progress trip the path is built live. |
+| `GET /v1/settings` | `{name, retention_days, trip_retention_days, stale_minutes}` |
 
 **Member:**
 
@@ -76,11 +78,26 @@ and call the accept endpoint themselves.
   "stale": false,               // silent longer than stale_minutes (not set while paused)
   "location_permission": "always",
   "place_ids": ["…"],           // places they're currently inside
+  "trip_since": null,           // ISO time while they're on a trip, otherwise null
   "location": { "lat": 0, "lon": 0, "accuracy": 8, "speed": 1.2, "battery": 0.82, "at": "…" } }  // null until first fix
 ```
 
 **Event:** `{id, user_id, place_id, place_name, type, ts}` with `type` one of
 `arrive | leave | paused | resumed | stale | permission_revoked`.
+
+**Trip:**
+
+```json
+{ "id": "…", "user_id": "…", "status": "active",   // active | done
+  "mode": "drive",                                   // walk | bike | drive, null until the trip has ended
+  "started_at": "…", "ended_at": null,
+  "distance_m": 5400, "max_speed": 9.0,              // m/s
+  "start_lat": 0, "start_lon": 0, "start_place": "Home",   // place name, null if not at a place
+  "end_lat": null, "end_lon": null, "end_place": null }
+```
+
+Trips are detected on the server from the position fixes the apps already send; there is nothing extra to upload
+(see [How trips are detected](CONFIGURATION.md#trips)).
 
 ## Admin endpoints
 
@@ -92,7 +109,7 @@ and call the accept endpoint themselves.
 | `POST /v1/places` | `{name, lat, lon, radius_m}` (25–5000 m) → `201 Place` |
 | `PATCH /v1/places/{id}` | any subset of the above |
 | `DELETE /v1/places/{id}` | |
-| `PATCH /v1/settings` | `{name?, retention_days?: 1–3650, stale_minutes?: 5–1440}` |
+| `PATCH /v1/settings` | `{name?, retention_days?: 1–3650, trip_retention_days?: 1–3650 or null (forever), stale_minutes?: 5–1440}` |
 
 ## WebSocket: `GET /v1/live`
 
@@ -113,5 +130,6 @@ Open a WebSocket and send **one** message within 5 seconds:
 | `event.created` | `event` | Prepend to the timeline |
 | `places.changed` | | Refetch `/v1/places` |
 | `settings.changed` | | Refetch `/v1/settings` |
+| `trip.updated` | `trip` | A trip began or ended. Update your trip list if it's showing that person. |
 
 The server pings every 30 s. Clients send nothing else. Reconnect with a short backoff.

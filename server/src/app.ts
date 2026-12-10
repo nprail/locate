@@ -19,6 +19,7 @@ import meRoutes from './routes/me.js'
 import memberRoutes from './routes/members.js'
 import placeRoutes from './routes/places.js'
 import positionRoutes from './routes/positions.js'
+import tripRoutes from './routes/trips.js'
 
 export async function buildApp(config: Config, opts: { jobs?: boolean } = {}) {
   const app = Fastify({
@@ -53,7 +54,7 @@ export async function buildApp(config: Config, opts: { jobs?: boolean } = {}) {
     return { ok: true }
   })
 
-  for (const routes of [authRoutes, meRoutes, memberRoutes, placeRoutes, eventRoutes, positionRoutes, liveRoutes])
+  for (const routes of [authRoutes, meRoutes, memberRoutes, placeRoutes, eventRoutes, positionRoutes, tripRoutes, liveRoutes])
     await app.register(routes)
 
   // Serve the built web app (with SPA fallback) if present.

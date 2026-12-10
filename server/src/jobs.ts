@@ -1,6 +1,7 @@
 import type { Ctx } from './context.js'
 import { broadcastMember } from './members.js'
 import { recordEvent } from './notify.js'
+import { closeIdleTrips, deleteOldTrips } from './trips.js'
 
 /** Alert once when a user (not paused) has been silent longer than the circle's threshold. */
 export async function runStaleCheck(ctx: Ctx) {
@@ -17,7 +18,7 @@ export async function runStaleCheck(ctx: Ctx) {
   }
 }
 
-/** Delete positions and events past each circle's retention window, plus dead invites. */
+/** Delete positions, events and (if configured) trips past their retention windows, plus dead invites. */
 export async function runRetention(ctx: Ctx) {
   await ctx.db.query(
     `DELETE FROM positions p USING devices d, memberships m, circles c
@@ -27,6 +28,7 @@ export async function runRetention(ctx: Ctx) {
   await ctx.db.query(
     `DELETE FROM events e USING circles c WHERE c.id = e.circle_id AND e.ts < now() - make_interval(days => c.retention_days)`,
   )
+  await deleteOldTrips(ctx) // trips follow their own setting: kept forever unless the circle sets trip_retention_days
   await ctx.db.query(
     "DELETE FROM invites WHERE expires_at < now() - interval '1 day' OR used_at < now() - interval '1 day'",
   )
@@ -38,6 +40,7 @@ export function startJobs(ctx: Ctx) {
     fn(ctx).catch((err) => ctx.log.warn({ err }, `${name} failed`))
   const timers = [
     setInterval(safe('stale check', runStaleCheck), 60_000),
+    setInterval(safe('trip check', closeIdleTrips), 60_000),
     setInterval(safe('retention', runRetention), 3600_000),
     setInterval(() => ctx.hub.heartbeat(), 30_000),
   ]

@@ -5,6 +5,7 @@ export type LiveMessage =
   | { type: 'member.updated'; member: unknown }
   | { type: 'members.changed' } // someone joined, left, or changed role: refetch /v1/members
   | { type: 'event.created'; event: unknown }
+  | { type: 'trip.updated'; trip: unknown } // a trip started or ended
   | { type: 'places.changed' } // refetch /v1/places
   | { type: 'settings.changed' } // refetch /v1/settings
 

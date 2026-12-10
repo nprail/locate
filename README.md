@@ -1,7 +1,7 @@
 # Hearth Locate
 
 Private, self-hosted family location sharing. A Life360 alternative you run yourself:
-live map, places with arrive/leave alerts, location history, and stale-sharing alerts.
+live map, places with arrive/leave alerts, location history, trips, and stale-sharing alerts.
 MIT licensed. Working name.
 
 Source: [github.com/nprail/locate](https://github.com/nprail/locate) · Docs: [noahprail.com/locate](https://www.noahprail.com/locate/)
@@ -53,9 +53,10 @@ or [docs/SYNOLOGY.md](docs/SYNOLOGY.md) for a Synology NAS.
 | Places | Circular geofences. Admins add, edit and delete them in the web, iOS and Android apps |
 | Arrive/leave | Server-side geofence engine with hysteresis; push to everyone else |
 | History | 30 days by default (configurable); trail view with scrubber |
+| Trips | Detected on the server from the normal position fixes: start, end, distance, walk/bike/drive, start and end place, route. Kept forever by default (configurable) |
 | Alerts | Stale (silent too long), location permission revoked, paused/resumed |
 | Pause sharing | Visible to everyone; server drops uploads while paused |
-| Push | APNs/FCM through a [push relay](relay/README.md), opaque payloads ([docs/PUSH.md](docs/PUSH.md)). iOS is wired up; Android is not yet. |
+| Push | APNs/FCM through a [push relay](relay/README.md), opaque payloads ([docs/PUSH.md](docs/PUSH.md)). Both apps are wired up; Android push is an opt-in build setting. |
 | Web app | React + Tailwind + MapLibre, responsive. It views; phones share. |
 | Android app | Kotlin + Jetpack Compose. Foreground location service, offline queue, vector map, places and people management, invite QR scanning, local event notifications, diagnostics screen. See [android/README.md](android/README.md). |
 | iOS app | SwiftUI. Background location, offline queue, places and people management, invite QR scanning, push, diagnostics screen. See [ios/README.md](ios/README.md). |
@@ -125,10 +126,10 @@ web/src/                pages/, components/, api.ts, store.tsx (session + live s
 ## Status and what's not built
 
 - **Push:** the relay ([relay/](relay/README.md)) is built and tested against mock APNs and FCM servers, and the iOS app
-  registers and handles pushes. Not yet done: delivery to a real device has not been verified (it needs an Apple `.p8`
-  key), the Android app doesn't receive FCM yet (it uses its own live connection instead), and the project doesn't
+  registers and handles pushes. The Android app registers and handles FCM when built with Firebase values. Not yet done: delivery to a real device
+  has not been verified on either (it needs an Apple `.p8` key and a Firebase project), and the project doesn't
   host a relay for the store apps. Self-hosters run their own relay, or go without push.
 - **Mobile history:** the apps show the last 24 hours as a trail; the web app has the full 30-day History page.
 - **Not verified:** a real Android device, battery behaviour on different manufacturers' phones, and release signing
   and store distribution for either app.
-- **v2:** everything marked v2 in the spec (circles, check-in, trips, webhooks, export, ntfy, self-built push).
+- **v2:** everything marked v2 in the spec (circles, check-in, webhooks, export).

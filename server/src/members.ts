@@ -9,6 +9,7 @@ export async function listMembers(ctx: Ctx, circleId: string, userId?: string) {
     `SELECT u.id, u.name, u.role, u.paused_at, c.stale_minutes,
             ld.last_lat, ld.last_lon, ld.last_accuracy, ld.last_speed, ld.last_battery, ld.last_position_at,
             pd.location_permission,
+            (SELECT started_at FROM trips t WHERE t.user_id = u.id AND t.status = 'active') AS trip_since,
             ARRAY(SELECT place_id FROM place_presence pp WHERE pp.user_id = u.id AND pp.inside) AS place_ids
      FROM users u
      JOIN memberships m ON m.user_id = u.id AND m.circle_id = $1
@@ -28,6 +29,7 @@ export async function listMembers(ctx: Ctx, circleId: string, userId?: string) {
     paused_at: r.paused_at,
     location_permission: r.location_permission,
     place_ids: r.place_ids,
+    trip_since: r.trip_since, // set while the person is on a trip
     // Silent for longer than the circle's threshold (a paused user is silent on purpose).
     stale:
       !r.paused_at &&
