@@ -101,6 +101,14 @@ final class AppModel {
         }
     }
 
+    /// Called when the app comes to the foreground: get a fresh position and send anything waiting.
+    func didBecomeActive() {
+        guard isSignedIn else { return }
+        syncLocationState()
+        location.refresh()
+        queue.flushSoon(after: 1)
+    }
+
     /// Start or stop location to match the pause state and permission. Idempotent.
     func syncLocationState() {
         guard isSignedIn else { return }

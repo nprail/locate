@@ -4,8 +4,10 @@ import UIKit
 
 /// Background location, tuned for a family tracker:
 ///  - Significant-change + visit monitoring wake the app after the OS has suspended it.
-///  - Standard updates run while moving; iOS pauses them automatically when the phone is still.
-///  - Accuracy adapts: high while moving, low while stationary.
+///  - Standard updates stay on (iOS's automatic pausing is off: it can stay paused for hours and leave the
+///    app looking offline). They stay cheap because accuracy adapts: GPS while moving, Wi-Fi/cell when still.
+///  - A heartbeat takes one low-power fix when nothing has arrived for a while, so a phone sitting at home
+///    still checks in.
 ///  - Geofence regions around places give a quick fix on arrive/leave.
 /// The blue "location in use" indicator stays on, so sharing is never silent.
 @Observable
@@ -21,6 +23,8 @@ final class LocationService: NSObject, CLLocationManagerDelegate {
 
     private let manager = CLLocationManager()
     private let maxRegions = 18 // iOS allows 20 per app
+    private let heartbeatEvery: TimeInterval = 10 * 60
+    private var heartbeatTimer: Timer?
 
     override init() {
         authorization = manager.authorizationStatus
@@ -30,8 +34,8 @@ final class LocationService: NSObject, CLLocationManagerDelegate {
         manager.delegate = self
         manager.allowsBackgroundLocationUpdates = true
         manager.showsBackgroundLocationIndicator = false
-        manager.pausesLocationUpdatesAutomatically = true
-        manager.activityType = .other
+        manager.pausesLocationUpdatesAutomatically = false
+        manager.activityType = .otherNavigation
         setMode(moving: false)
     }
 
@@ -55,6 +59,9 @@ final class LocationService: NSObject, CLLocationManagerDelegate {
         manager.startMonitoringSignificantLocationChanges()
         manager.startMonitoringVisits()
         manager.startUpdatingLocation()
+        heartbeatTimer = Timer.scheduledTimer(withTimeInterval: heartbeatEvery / 2, repeats: true) { [weak self] _ in
+            self?.refresh(ifOlderThan: self?.heartbeatEvery ?? 600)
+        }
         running = true
         note("Started")
     }
@@ -64,6 +71,8 @@ final class LocationService: NSObject, CLLocationManagerDelegate {
         manager.stopMonitoringSignificantLocationChanges()
         manager.stopMonitoringVisits()
         manager.stopUpdatingLocation()
+        heartbeatTimer?.invalidate()
+        heartbeatTimer = nil
         for r in manager.monitoredRegions { manager.stopMonitoring(for: r) }
         running = false
         note("Stopped")
@@ -83,9 +92,16 @@ final class LocationService: NSObject, CLLocationManagerDelegate {
         }
     }
 
+    /// Take one fresh fix unless we already have a recent one. Called by the heartbeat and when the app opens.
+    func refresh(ifOlderThan age: TimeInterval = 60) {
+        guard running, -(lastFix?.timestamp.timeIntervalSinceNow ?? -.infinity) > age else { return }
+        note("Heartbeat")
+        manager.requestLocation()
+    }
+
     private func setMode(moving: Bool) {
-        manager.desiredAccuracy = moving ? kCLLocationAccuracyBest : kCLLocationAccuracyHundredMeters
-        manager.distanceFilter = moving ? 10 : 50
+        manager.desiredAccuracy = moving ? kCLLocationAccuracyNearestTenMeters : kCLLocationAccuracyHundredMeters
+        manager.distanceFilter = moving ? 15 : 50
     }
 
     private func note(_ s: String) {
