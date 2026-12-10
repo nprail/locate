@@ -76,5 +76,5 @@ dependencies {
     implementation("com.journeyapps:zxing-android-embedded:4.3.0") // invite QR scanner: camera + ZXing, no Play Services
 
     testImplementation("junit:junit:4.13.2")
-    testImplementation("org.json:json:20240303")
+    testImplementation("org.json:json:20260814")
 }
