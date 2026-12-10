@@ -1,3 +1,4 @@
+import { PencilSimple, Plus } from '@phosphor-icons/react'
 import { useState } from 'react'
 import { api, type Place } from '../api'
 import MapView from '../components/MapView'
@@ -45,7 +46,11 @@ export default function Places() {
       <div className="max-h-[45%] space-y-3 overflow-y-auto border-stone-200 bg-white p-4 md:max-h-none md:w-80 md:border-r">
         <div className="flex items-center justify-between">
           <h1 className="text-xl font-semibold">Places</h1>
-          {isAdmin && !draft && <Button onClick={() => setDraft(blank)}>Add place</Button>}
+          {isAdmin && !draft && (
+            <Button onClick={() => setDraft(blank)}>
+              <Plus size={18} weight="bold" /> Add place
+            </Button>
+          )}
         </div>
 
         {draft ? (
@@ -106,7 +111,7 @@ export default function Places() {
                   </span>
                   {isAdmin && (
                     <Button variant="ghost" onClick={() => setDraft(p)}>
-                      Edit
+                      <PencilSimple size={18} /> Edit
                     </Button>
                   )}
                 </li>

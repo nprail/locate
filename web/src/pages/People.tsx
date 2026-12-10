@@ -1,8 +1,9 @@
+import { Check, Copy, Trash, UserPlus } from '@phosphor-icons/react'
 import { QRCodeSVG } from 'qrcode.react'
 import { useState } from 'react'
 import { api, type Member, type Role } from '../api'
 import MemberRow from '../components/MemberRow'
-import { Badge, Button, Card, ErrorText, PageTitle, useAction } from '../components/ui'
+import { Badge, Button, Card, ErrorText, PageTitle, Select, useAction } from '../components/ui'
 import { useLive, useSession } from '../store'
 import { useNow } from '../util'
 
@@ -52,18 +53,14 @@ export default function People() {
       {isAdmin && (
         <Card className="space-y-3">
           <h2 className="font-medium">Invite someone</h2>
-          <div className="flex gap-2">
-            <select
-              value={role}
-              onChange={(e) => setRole(e.target.value as Role)}
-              className="rounded-lg border border-stone-300 bg-white px-2 text-sm"
-            >
+          <div className="flex flex-wrap gap-2">
+            <Select value={role} onChange={(e) => setRole(e.target.value as Role)} className="min-w-0 flex-1">
               <option value="member">Member</option>
               <option value="child">Child (pausing alerts admins)</option>
               <option value="admin">Admin</option>
-            </select>
-            <Button onClick={createInvite} disabled={busy}>
-              Create invite link
+            </Select>
+            <Button onClick={createInvite} disabled={busy} className="whitespace-nowrap">
+              <UserPlus size={18} /> Create invite link
             </Button>
           </div>
           <ErrorText>{error}</ErrorText>
@@ -76,7 +73,7 @@ export default function People() {
                   Single use. Expires {new Date(invite.expires_at).toLocaleDateString()}.
                 </p>
                 <Button variant="secondary" onClick={copy}>
-                  {copied ? 'Copied' : 'Copy link'}
+                  {copied ? <Check size={18} /> : <Copy size={18} />} {copied ? 'Copied' : 'Copy link'}
                 </Button>
               </div>
             </div>
@@ -86,29 +83,26 @@ export default function People() {
 
       <Card className="divide-y divide-stone-100 p-2">
         {members.map((m) => (
-          <div key={m.id} className="flex items-center gap-2">
+          // Phones stack the role controls under the person; wider screens put them in a column at the right.
+          <div key={m.id} className="flex flex-col pb-1 sm:flex-row sm:items-center sm:gap-2 sm:pb-0">
             <div className="min-w-0 flex-1">
               <MemberRow m={m} places={places} now={now} />
             </div>
             {isAdmin && m.id !== user!.id ? (
-              <div className="flex items-center gap-1 pr-1">
-                <select
-                  value={m.role}
-                  onChange={(e) => changeRole(m, e.target.value as Role)}
-                  className="rounded-lg border border-stone-300 bg-white px-1.5 py-1 text-xs"
-                >
+              <div className="flex items-center gap-1 pl-14 sm:w-52 sm:shrink-0 sm:justify-end sm:pl-0 sm:pr-1">
+                <Select value={m.role} onChange={(e) => changeRole(m, e.target.value as Role)} variant="xs">
                   {Object.entries(roleLabel).map(([v, l]) => (
                     <option key={v} value={v}>
                       {l}
                     </option>
                   ))}
-                </select>
-                <Button variant="ghost" onClick={() => remove(m)} className="text-red-700">
-                  Remove
+                </Select>
+                <Button variant="danger-ghost" onClick={() => remove(m)}>
+                  <Trash size={18} /> Remove
                 </Button>
               </div>
             ) : (
-              <span className="pr-2">
+              <span className="flex pb-1 pl-14 sm:w-52 sm:shrink-0 sm:justify-end sm:pb-0 sm:pl-0 sm:pr-3">
                 <Badge tone={m.role === 'admin' ? 'amber' : 'gray'}>{roleLabel[m.role]}</Badge>
               </span>
             )}

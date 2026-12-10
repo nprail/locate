@@ -9,6 +9,7 @@
     "typecheck": "tsc --noEmit"
   },
   "dependencies": {
+    "@phosphor-icons/react": "^2.1.10",
     "maplibre-gl": "^6.22.0",
     "qrcode.react": "^4.2.0",
     "react": "^19.3.1",

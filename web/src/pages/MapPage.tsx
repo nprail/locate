@@ -24,7 +24,7 @@ export default function MapPage() {
       <div className="hidden w-72 shrink-0 overflow-y-auto border-r border-stone-200 bg-white p-2 md:block">{rows}</div>
       <div className="relative min-w-0 flex-1">
         <MapView members={members} places={places} selectedId={selected} onSelect={setSelected} />
-        <div className="absolute inset-x-0 bottom-0 flex gap-2 overflow-x-auto p-2 md:hidden">
+        <div className="absolute inset-x-0 bottom-0 flex gap-2 overflow-x-auto p-2 pb-8 [scrollbar-width:none] md:hidden">
           {members.map((m) => (
             <div key={m.id} className="w-60 shrink-0 rounded-2xl bg-white shadow-lg ring-1 ring-stone-200">
               <MemberRow

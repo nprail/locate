@@ -1,7 +1,9 @@
 import { useEffect, useMemo, useState } from 'react'
-import { api, type EventItem, type Track, type Trip, type TripDetail } from '../api'
+import { api, type EventItem, type Track, type Trip, type TripDetail, type TripMode } from '../api'
 import MapView from '../components/MapView'
-import { PageTitle } from '../components/ui'
+import { Bicycle, Car, PersonSimpleWalk } from '@phosphor-icons/react'
+import EventIcon from '../components/EventIcon'
+import { DateInput, PageTitle, Select } from '../components/ui'
 import { useLive, useSession, useUnits } from '../store'
 import {
   clock,
@@ -16,6 +18,11 @@ import {
 } from '../util'
 
 const localDate = (d = new Date()) => new Date(d.getTime() - d.getTimezoneOffset() * 60000).toISOString().slice(0, 10)
+
+const TripIcon = ({ mode }: { mode: TripMode }) => {
+  const Icon = { walk: PersonSimpleWalk, bike: Bicycle, drive: Car }[mode]
+  return <Icon size={18} className="shrink-0 text-stone-500" aria-label={modeLabel[mode]} />
+}
 
 /** Trail view: pick a person and a day, scrub through their positions. */
 export default function History() {
@@ -67,26 +74,21 @@ export default function History() {
 
   return (
     <div className="flex h-full flex-col md:flex-row">
-      <div className="space-y-3 overflow-y-auto border-stone-200 bg-white p-4 md:w-80 md:border-r">
+      <div className="max-h-[55%] shrink-0 space-y-3 overflow-y-auto border-stone-200 bg-white p-4 md:max-h-none md:w-80 md:border-r">
         <PageTitle>History</PageTitle>
         <div className="grid grid-cols-2 gap-2">
-          <select
-            value={memberId}
-            onChange={(e) => setMemberId(e.target.value)}
-            className="rounded-lg border border-stone-300 bg-white px-2 py-2 text-sm"
-          >
+          <Select value={memberId} onChange={(e) => setMemberId(e.target.value)} variant="sm">
             {members.map((m) => (
               <option key={m.id} value={m.id}>
                 {m.name}
               </option>
             ))}
-          </select>
-          <input
-            type="date"
+          </Select>
+          <DateInput
             value={date}
             max={localDate()}
             onChange={(e) => e.target.value && setDate(e.target.value)}
-            className="rounded-lg border border-stone-300 px-2 py-2 text-sm"
+            variant="sm"
           />
         </div>
 
@@ -130,7 +132,10 @@ export default function History() {
                     className={`w-full rounded-lg p-2 text-left text-sm ${tripId === t.id ? 'bg-hearth-100' : 'hover:bg-stone-100'}`}
                   >
                     <span className="flex justify-between gap-2">
-                      <span className="font-medium">{tripRoute(t)}</span>
+                      <span className="flex items-center gap-1.5 font-medium">
+                        {t.mode && <TripIcon mode={t.mode} />}
+                        {tripRoute(t)}
+                      </span>
                       <span className="shrink-0">{formatDistance(t.distance_m, units)}</span>
                     </span>
                     <span className="block text-xs text-stone-600">
@@ -148,18 +153,19 @@ export default function History() {
         {events.length > 0 && (
           <div>
             <h2 className="mb-1 text-xs font-semibold uppercase tracking-wide text-stone-500">Events</h2>
-            <ul className="space-y-1 text-sm">
+            <ul className="space-y-2 text-sm">
               {[...events].reverse().map((e) => (
-                <li key={e.id} className="flex justify-between gap-2">
-                  <span>{describeEvent(e, name)}</span>
-                  <time className="shrink-0 text-xs text-stone-500">{clock(e.ts)}</time>
+                <li key={e.id} className="flex items-center gap-2.5">
+                  <EventIcon type={e.type} size={28} />
+                  <span className="min-w-0 flex-1">{describeEvent(e, name)}</span>
+                  <time className="shrink-0 text-xs tabular-nums text-stone-500">{clock(e.ts)}</time>
                 </li>
               ))}
             </ul>
           </div>
         )}
       </div>
-      <div className="min-h-0 flex-1">
+      <div className="min-h-[40%] flex-1 md:min-h-0">
         <MapView
           key={`${memberId}${date}${track.length}`}
           places={places}

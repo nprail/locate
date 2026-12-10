@@ -1,6 +1,7 @@
+import { PauseCircle, PlayCircle, SignOut } from '@phosphor-icons/react'
 import { useEffect, useState, type FormEvent } from 'react'
 import { api, resizeAvatar, type Device, type Settings as HouseholdSettings, type Units } from '../api'
-import { Avatar, Button, Card, ErrorText, Field, PageTitle, useAction } from '../components/ui'
+import { Avatar, Button, Card, ErrorText, Field, PageTitle, Select, useAction } from '../components/ui'
 import { useLive, useSession } from '../store'
 import { timeAgo } from '../util'
 
@@ -80,7 +81,7 @@ export default function Settings() {
       <PageTitle
         action={
           <Button variant="secondary" onClick={() => api('POST', '/v1/auth/logout').finally(signOut)}>
-            Sign out
+            <SignOut size={18} /> Sign out
           </Button>
         }
       >
@@ -102,6 +103,7 @@ export default function Settings() {
           disabled={pause.busy}
           onClick={() => setPaused(!me?.paused_at)}
         >
+          {me?.paused_at ? <PlayCircle size={18} /> : <PauseCircle size={18} />}
           {me?.paused_at ? 'Resume sharing' : 'Pause sharing'}
         </Button>
         {user?.role === 'child' && !me?.paused_at && (
@@ -192,14 +194,10 @@ export default function Settings() {
             <Field label="Household name" name="name" defaultValue={settings.name} required />
             <label className="block text-sm">
               <span className="mb-1 block font-medium text-stone-700">Units</span>
-              <select
-                name="units"
-                defaultValue={settings.units}
-                className="w-full rounded-lg border border-stone-300 bg-white px-3 py-2"
-              >
+              <Select name="units" defaultValue={settings.units} className="w-full">
                 <option value="metric">Metric (km, m, km/h)</option>
                 <option value="imperial">Imperial (mi, ft, mph)</option>
-              </select>
+              </Select>
               <span className="mt-1 block text-xs text-stone-500">
                 Distances and speeds are shown this way for everyone, in the apps and on the web.
               </span>
