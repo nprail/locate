@@ -1,4 +1,5 @@
-import maplibregl from 'maplibre-gl'
+import * as maplibregl from 'maplibre-gl'
+import workerUrl from 'maplibre-gl/dist/maplibre-gl-worker.mjs?worker&url'
 import { useEffect, useRef } from 'react'
 import { cachedAvatar, loadAvatar, type Member, type Place } from '../api'
 import { useSession } from '../store'
@@ -36,6 +37,10 @@ const fc = (features: GeoJSON.Feature[]): GeoJSON.FeatureCollection => ({ type: 
  * One MapLibre map used by every page. Members and place labels are HTML markers (no font
  * glyph server needed); place circles, the trail and the draft are GeoJSON layers.
  */
+
+// MapLibre finds its worker next to its own file, which a bundler moves; tell it where Vite put the worker.
+maplibregl.setWorkerUrl(workerUrl)
+
 export default function MapView(props: Props) {
   const { members = [], places = [], selectedId, onSelect, trail, cursor, draft, onMapClick, fit = true } = props
   const membersProp = props.members
@@ -43,6 +48,7 @@ export default function MapView(props: Props) {
   const el = useRef<HTMLDivElement>(null)
   const map = useRef<maplibregl.Map | null>(null)
   const loaded = useRef(false)
+  const onLoad = useRef<(() => void) | null>(null) // the latest sync, run once the style has loaded
   const markers = useRef(new Map<string, maplibregl.Marker>())
   const labels = useRef(new Map<string, maplibregl.Marker>())
   const cursorMarker = useRef<maplibregl.Marker | null>(null)
@@ -97,7 +103,7 @@ export default function MapView(props: Props) {
         paint: { 'line-color': '#2563eb', 'line-width': 2, 'line-dasharray': [2, 2] },
       })
       loaded.current = true
-      m.fire('hearth:ready')
+      onLoad.current?.()
     })
     m.on('click', (e) => clickRef.current?.(e.lngLat.lat, e.lngLat.lng))
     map.current = m
@@ -209,7 +215,7 @@ export default function MapView(props: Props) {
       }
     }
     sync() // markers don't need the style; the GeoJSON layers wait for "load" and re-sync then
-    if (!loaded.current) m.once('hearth:ready' as any, sync)
+    if (!loaded.current) onLoad.current = sync
   }, [members, places, selectedId, trail, cursor, draft, fit, config])
 
   // Fly to the selected member.
