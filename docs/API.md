@@ -71,7 +71,7 @@ and call the accept endpoint themselves.
 | `GET /v1/events/{id}` | One event (what a push notification points at) |
 | `GET /v1/trips?user_id&limit&before` | Trips, newest first (default 50, max 200). Page with `before=<last started_at>`. Finished and in-progress only. |
 | `GET /v1/trips/{id}` | One trip plus `path`: `[[lat, lon], …]`, simplified. For an in-progress trip the path is built live. |
-| `GET /v1/settings` | `{name, retention_days, trip_retention_days, stale_minutes}` |
+| `GET /v1/settings` | `{name, retention_days, trip_retention_days, stale_minutes, units}` |
 
 **Member:**
 
@@ -113,7 +113,7 @@ Trips are detected on the server from the position fixes the apps already send; 
 | `POST /v1/places` | `{name, lat, lon, radius_m}` (25–5000 m) → `201 Place` |
 | `PATCH /v1/places/{id}` | any subset of the above |
 | `DELETE /v1/places/{id}` | |
-| `PATCH /v1/settings` | `{name?, retention_days?: 1–3650, trip_retention_days?: 1–3650 or null (forever), stale_minutes?: 5–1440}` |
+| `PATCH /v1/settings` | `{name?, retention_days?: 1–3650, trip_retention_days?: 1–3650 or null (forever), stale_minutes?: 5–1440, units?: "metric" or "imperial"}` |
 
 ## WebSocket: `GET /v1/live`
 

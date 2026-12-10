@@ -9,6 +9,7 @@ export default async function eventRoutes(app: FastifyInstance) {
   const auth = { preHandler: requireAuth(db) }
   const admin = { preHandler: [requireAuth(db), requireAdmin] }
   const COLS = 'id, user_id, place_id, place_name, type, ts'
+  const SETTINGS = 'name, retention_days, trip_retention_days, stale_minutes, units'
 
   // Newest first. Page backwards by passing the last `ts` you saw as `before`.
   app.get('/v1/events', auth, async (req) => {
@@ -39,10 +40,7 @@ export default async function eventRoutes(app: FastifyInstance) {
   })
 
   app.get('/v1/settings', auth, async (req) => {
-    const { rows } = await db.query(
-      'SELECT name, retention_days, trip_retention_days, stale_minutes FROM circles WHERE id = $1',
-      [req.auth.circle_id],
-    )
+    const { rows } = await db.query(`SELECT ${SETTINGS} FROM circles WHERE id = $1`, [req.auth.circle_id])
     return rows[0]
   })
 
@@ -53,13 +51,15 @@ export default async function eventRoutes(app: FastifyInstance) {
         retention_days: z.number().int().min(1).max(3650),
         trip_retention_days: z.number().int().min(1).max(3650).nullable(), // null = keep forever
         stale_minutes: z.number().int().min(5).max(1440),
+        units: z.enum(['metric', 'imperial']), // how clients show distances and speeds
       })
       .partial()
       .parse(req.body)
     const { rows } = await db.query(
       `UPDATE circles SET name = COALESCE($2,name), retention_days = COALESCE($3,retention_days),
-         trip_retention_days = CASE WHEN $4 THEN $5 ELSE trip_retention_days END, stale_minutes = COALESCE($6,stale_minutes)
-       WHERE id = $1 RETURNING name, retention_days, trip_retention_days, stale_minutes`,
+         trip_retention_days = CASE WHEN $4 THEN $5 ELSE trip_retention_days END, stale_minutes = COALESCE($6,stale_minutes),
+         units = COALESCE($7,units)
+       WHERE id = $1 RETURNING ${SETTINGS}`,
       [
         req.auth.circle_id,
         body.name ?? null,
@@ -67,6 +67,7 @@ export default async function eventRoutes(app: FastifyInstance) {
         'trip_retention_days' in body,
         body.trip_retention_days ?? null,
         body.stale_minutes ?? null,
+        body.units ?? null,
       ],
     )
     hub.broadcast(req.auth.circle_id, { type: 'settings.changed' })

@@ -15,7 +15,7 @@ struct PlacesView: View {
                     HStack {
                         VStack(alignment: .leading) {
                             Text(p.name).foregroundStyle(.primary)
-                            Text("\(p.radiusM) m radius").font(.caption).foregroundStyle(.secondary)
+                            Text("\(model.store.units.length(Double(p.radiusM))) radius").font(.caption).foregroundStyle(.secondary)
                         }
                         Spacer()
                         if isAdmin { Image(systemName: "chevron.right").font(.caption).foregroundStyle(.tertiary) }
@@ -58,6 +58,7 @@ private struct PlaceBody: Encodable { var name: String; var lat: Double; var lon
 
 struct PlaceEditor: View {
     @Environment(AppModel.self) private var model
+    private var units: Units { model.store.units }
     @Environment(\.dismiss) private var dismiss
     @State var draft: PlaceDraft
     @State private var camera: MapCameraPosition = .automatic
@@ -89,8 +90,9 @@ struct PlaceEditor: View {
                 Form {
                     TextField("Name (Home, School, Church…)", text: $draft.name)
                     VStack(alignment: .leading) {
-                        Text("Radius: \(Int(draft.radius)) m").font(.subheadline)
-                        Slider(value: $draft.radius, in: 25...1000, step: 25).tint(.hearth)
+                        Text("Radius: \(units.length(draft.radius))").font(.subheadline)
+                        Slider(value: Binding(get: { units.radiusFromMeters(draft.radius) }, set: { draft.radius = units.radiusToMeters($0) }),
+                               in: units.radiusRange, step: units.radiusStep).tint(.hearth)
                     }
                     Text(draft.coordinate == nil ? "Tap the map to place it." : "Tap the map to move it.")
                         .font(.footnote).foregroundStyle(.secondary)

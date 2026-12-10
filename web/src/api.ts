@@ -36,11 +36,13 @@ export interface EventItem {
   type: string
   ts: string
 }
+export type Units = 'metric' | 'imperial'
 export interface Settings {
   name: string
   retention_days: number
   trip_retention_days: number | null // null = keep trips forever
   stale_minutes: number
+  units: Units // how distances and speeds are shown; the API itself is always metres and m/s
 }
 export type TripMode = 'walk' | 'bike' | 'drive'
 export interface Trip {

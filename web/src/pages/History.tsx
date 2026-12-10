@@ -2,8 +2,18 @@ import { useEffect, useMemo, useState } from 'react'
 import { api, type EventItem, type Track, type Trip, type TripDetail } from '../api'
 import MapView from '../components/MapView'
 import { PageTitle } from '../components/ui'
-import { useLive, useSession } from '../store'
-import { clock, describeEvent, distanceM, durationText, km, modeLabel, tripRoute } from '../util'
+import { useLive, useSession, useUnits } from '../store'
+import {
+  clock,
+  describeEvent,
+  distanceM,
+  durationText,
+  formatDistance,
+  formatLength,
+  formatSpeed,
+  modeLabel,
+  tripRoute,
+} from '../util'
 
 const localDate = (d = new Date()) => new Date(d.getTime() - d.getTimezoneOffset() * 60000).toISOString().slice(0, 10)
 
@@ -11,6 +21,7 @@ const localDate = (d = new Date()) => new Date(d.getTime() - d.getTimezoneOffset
 export default function History() {
   const { user } = useSession()
   const { members, places } = useLive()
+  const units = useUnits()
   const [memberId, setMemberId] = useState(user!.id)
   const [date, setDate] = useState(localDate())
   const [track, setTrack] = useState<Track[]>([])
@@ -96,13 +107,13 @@ export default function History() {
             <div className="rounded-xl bg-stone-50 p-3 text-sm">
               <div className="font-medium">{clock(cur.ts)}</div>
               <div className="text-xs text-stone-600">
-                {cur.speed != null && `${(cur.speed * 3.6).toFixed(0)} km/h · `}
-                {cur.battery != null && `${Math.round(cur.battery * 100)}% battery · `}±{Math.round(cur.accuracy ?? 0)}{' '}
-                m
+                {cur.speed != null && `${formatSpeed(cur.speed, units)} · `}
+                {cur.battery != null && `${Math.round(cur.battery * 100)}% battery · `}±
+                {formatLength(cur.accuracy ?? 0, units)}
               </div>
             </div>
             <p className="text-xs text-stone-500">
-              {track.length} points · {km(distance)} travelled · {clock(track[0].ts)}–
+              {track.length} points · {formatDistance(distance, units)} travelled · {clock(track[0].ts)}–
               {clock(track[track.length - 1].ts)}
             </p>
           </>
@@ -120,7 +131,7 @@ export default function History() {
                   >
                     <span className="flex justify-between gap-2">
                       <span className="font-medium">{tripRoute(t)}</span>
-                      <span className="shrink-0">{km(t.distance_m)}</span>
+                      <span className="shrink-0">{formatDistance(t.distance_m, units)}</span>
                     </span>
                     <span className="block text-xs text-stone-600">
                       {t.mode ? `${modeLabel[t.mode]} · ` : 'In progress · '}

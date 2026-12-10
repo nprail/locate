@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react'
-import type { EventItem, Member, Trip, TripMode } from './api'
+import type { EventItem, Member, Trip, TripMode, Units } from './api'
 
 /** Re-render every `ms` so relative times ("5 min ago") stay fresh. */
 export function useNow(ms = 30_000) {
@@ -42,7 +42,7 @@ export function describeEvent(e: EventItem, name: string) {
 }
 
 /** Short status line for a member. */
-export function statusOf(m: Member, places: { id: string; name: string }[], now: number) {
+export function statusOf(m: Member, places: { id: string; name: string }[], now: number, units: Units) {
   if (m.paused_at) return { label: 'Sharing paused', tone: 'gray' as const }
   if (!m.location) return { label: 'No location yet', tone: 'gray' as const }
   const at = m.place_ids
@@ -52,8 +52,8 @@ export function statusOf(m: Member, places: { id: string; name: string }[], now:
   const when = timeAgo(m.location.at, now)
   if (m.stale) return { label: `Not reporting · ${when}`, tone: 'amber' as const }
   if (m.trip_since) {
-    const kmh = m.location.speed != null ? ` · ${Math.round(m.location.speed * 3.6)} km/h` : ''
-    return { label: `On a trip${kmh}`, tone: 'green' as const }
+    const speed = m.location.speed != null ? ` · ${formatSpeed(m.location.speed, units)}` : ''
+    return { label: `On a trip${speed}`, tone: 'green' as const }
   }
   return { label: `${at ? `At ${at}` : 'Away'} · ${when}`, tone: 'green' as const }
 }
@@ -77,7 +77,35 @@ export function distanceM(a: { lat: number; lon: number }, b: { lat: number; lon
   return 2 * 6371008.8 * Math.asin(Math.sqrt(h))
 }
 
-export const km = (m: number) => (m < 1000 ? `${Math.round(m)} m` : `${(m / 1000).toFixed(1)} km`)
+// Everything is stored in metres and m/s; the household's unit setting only changes how it is shown.
+const FOOT = 0.3048
+const MILE = 1609.344
+
+/** A trip or track length: "850 m" / "5.4 km", or "2,800 ft" / "3.4 mi". */
+export function formatDistance(m: number, units: Units) {
+  if (units === 'imperial') return m < MILE * 0.2 ? `${Math.round(m / FOOT)} ft` : `${(m / MILE).toFixed(1)} mi`
+  return m < 1000 ? `${Math.round(m)} m` : `${(m / 1000).toFixed(1)} km`
+}
+
+/** A short length such as a place radius or GPS accuracy: "150 m" / "492 ft". */
+export const formatLength = (m: number, units: Units) =>
+  units === 'imperial' ? `${Math.round(m / FOOT)} ft` : `${Math.round(m)} m`
+
+/** "54 km/h" / "34 mph", from metres per second. */
+export const formatSpeed = (mps: number, units: Units) =>
+  units === 'imperial' ? `${Math.round(mps * 2.236936)} mph` : `${Math.round(mps * 3.6)} km/h`
+
+/** The place-radius slider, in the units people read it in; `toM` and `fromM` convert to and from stored metres. */
+export const radiusSlider = (units: Units) =>
+  units === 'imperial'
+    ? {
+        min: 100,
+        max: 3300,
+        step: 100,
+        toM: (v: number) => Math.round(v * FOOT),
+        fromM: (m: number) => Math.round(m / FOOT),
+      }
+    : { min: 25, max: 1000, step: 25, toM: (v: number) => v, fromM: (m: number) => m }
 
 export const modeLabel: Record<TripMode, string> = { walk: 'Walk', bike: 'Ride', drive: 'Drive' }
 

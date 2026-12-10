@@ -8,6 +8,7 @@ import {
   type Place,
   type Session,
   type Settings,
+  type Units,
 } from './api'
 
 // ---------- Session: who is signed in, plus public app config ----------
@@ -70,6 +71,8 @@ interface LiveCtx {
 }
 const LiveContext = createContext<LiveCtx>(null!)
 export const useLive = () => useContext(LiveContext)
+/** The household's unit system, for formatting distances and speeds. */
+export const useUnits = (): Units => useLive().settings?.units ?? 'metric'
 
 export function LiveProvider({ children }: { children: ReactNode }) {
   const { user } = useSession()

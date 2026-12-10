@@ -104,6 +104,7 @@ fun TripsScreen(modifier: Modifier, memberId: String, onBack: () -> Unit) {
 
 @Composable
 private fun TripRow(t: Trip, onClick: () -> Unit) {
+    val units = rememberUnits()
     Card(Modifier.clickable(onClick = onClick)) {
         Row(Modifier.padding(16.dp), verticalAlignment = Alignment.CenterVertically) {
             Column(Modifier.weight(1f)) {
@@ -114,7 +115,7 @@ private fun TripRow(t: Trip, onClick: () -> Unit) {
                     fontSize = 13.sp, color = MaterialTheme.colorScheme.onSurfaceVariant,
                 )
             }
-            Text(distanceText(t.distanceM), color = MaterialTheme.colorScheme.onSurfaceVariant)
+            Text(units.distance(t.distanceM), color = MaterialTheme.colorScheme.onSurfaceVariant)
         }
     }
 }
@@ -122,6 +123,7 @@ private fun TripRow(t: Trip, onClick: () -> Unit) {
 /** A trip's path on the map, with its stats below. */
 @Composable
 private fun TripDetailScreen(modifier: Modifier, trip: Trip, onBack: () -> Unit) {
+    val units = rememberUnits()
     var path by remember { mutableStateOf<List<LatLng>>(emptyList()) }
     LaunchedEffect(trip.id) {
         runCatching { path = parseTripPath(JSONObject(core.call("GET", "/v1/trips/${trip.id}"))).map { (lat, lon) -> LatLng(lat, lon) } }
@@ -139,10 +141,10 @@ private fun TripDetailScreen(modifier: Modifier, trip: Trip, onBack: () -> Unit)
         Card {
             Column {
                 Row2("Type", trip.mode?.label ?: "In progress")
-                Row2("Distance", distanceText(trip.distanceM))
+                Row2("Distance", units.distance(trip.distanceM))
                 Row2("Time", durationText(trip.duration))
-                Row2("Average speed", speedText(trip.averageSpeed))
-                Row2("Top speed", speedText(trip.maxSpeed))
+                Row2("Average speed", units.speed(trip.averageSpeed))
+                Row2("Top speed", units.speed(trip.maxSpeed))
             }
         }
         Card {

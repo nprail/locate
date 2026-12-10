@@ -34,6 +34,7 @@ import org.maplibre.android.geometry.LatLng
 fun MapScreen(modifier: Modifier = Modifier) {
     val members by core.store.members.collectAsStateWithLifecycle()
     val places by core.store.places.collectAsStateWithLifecycle()
+    val units = rememberUnits()
     var selectedId by remember { mutableStateOf<String?>(null) }
     var trail by remember { mutableStateOf<List<LatLng>>(emptyList()) }
     var flyTo by remember { mutableStateOf<FlyTo?>(null) }
@@ -62,7 +63,7 @@ fun MapScreen(modifier: Modifier = Modifier) {
             }
             LazyRow(contentPadding = androidx.compose.foundation.layout.PaddingValues(horizontal = 12.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 items(members, key = { it.id }) { m ->
-                    val s = statusOf(m, places)
+                    val s = statusOf(m, places, units)
                     androidx.compose.material3.Surface(
                         Modifier.width(250.dp).clickable { select(m) },
                         shape = androidx.compose.foundation.shape.RoundedCornerShape(20.dp),
@@ -98,7 +99,8 @@ private fun trailFor(id: String, set: (List<LatLng>) -> Unit) {
 
 @Composable
 private fun Detail(m: Member, places: List<Place>, trail: List<LatLng>, onTrail: (Boolean) -> Unit, onTrips: () -> Unit, onClose: () -> Unit) {
-    val s = statusOf(m, places)
+    val units = rememberUnits()
+    val s = statusOf(m, places, units)
     Card(Modifier.padding(horizontal = 12.dp).padding(bottom = 8.dp)) {
         Column(Modifier.padding(16.dp)) {
             Row(verticalAlignment = Alignment.CenterVertically) {
@@ -112,7 +114,7 @@ private fun Detail(m: Member, places: List<Place>, trail: List<LatLng>, onTrail:
             }
             m.location?.let {
                 Text(
-                    listOfNotNull(it.accuracy?.let { a -> "±${a.toInt()} m" }, it.battery?.let { b -> "Battery ${(b * 100).toInt()}%" }, "Updated ${ago(it.at)}").joinToString("  ·  "),
+                    listOfNotNull(it.accuracy?.let { a -> "±${units.length(a)}" }, it.battery?.let { b -> "Battery ${(b * 100).toInt()}%" }, "Updated ${ago(it.at)}").joinToString("  ·  "),
                     Modifier.padding(top = 8.dp), fontSize = 13.sp, color = MaterialTheme.colorScheme.onSurfaceVariant,
                 )
                 Row(Modifier.padding(top = 8.dp), verticalAlignment = Alignment.CenterVertically) {

@@ -34,7 +34,7 @@ struct MapScreen: View {
         ScrollView(.horizontal, showsIndicators: false) {
             HStack(spacing: 10) {
                 ForEach(store.members) { m in
-                    let s = status(of: m, places: store.places)
+                    let s = status(of: m, places: store.places, units: store.units)
                     Button {
                         if let loc = m.location {
                             withAnimation { camera = .camera(MapCamera(centerCoordinate: .init(latitude: loc.lat, longitude: loc.lon), distance: 1500)) }
@@ -79,7 +79,7 @@ struct MemberDetailView: View {
                             AvatarView(member: m, size: 48)
                             VStack(alignment: .leading) {
                                 Text(m.name).font(.headline)
-                                Text(status(of: m, places: model.store.places).text).font(.subheadline).foregroundStyle(.secondary)
+                                Text(status(of: m, places: model.store.places, units: model.store.units).text).font(.subheadline).foregroundStyle(.secondary)
                             }
                             Spacer()
                             BatteryLabel(level: m.location?.battery)
@@ -98,7 +98,7 @@ struct MemberDetailView: View {
                                 if let last = track.last { Marker("Now", coordinate: .init(latitude: last.lat, longitude: last.lon)) }
                             }
                             .frame(height: 220).listRowInsets(.init())
-                            Text("\(track.count) points · \(Int(distance(track))) m travelled").font(.footnote).foregroundStyle(.secondary)
+                            Text("\(track.count) points · \(model.store.units.distance(distance(track))) travelled").font(.footnote).foregroundStyle(.secondary)
                         }
                     }
                     Section("Trips") {

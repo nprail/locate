@@ -84,6 +84,7 @@ An admin changes these in the web app under **Settings → Household**, or with 
 | Household name | the name you chose at setup | | Shown in the apps. |
 | Keep history for (days) | `30` | 1–3650 | Positions and timeline events older than this are deleted by a job that runs hourly. |
 | Keep trips for (days) | forever | 1–3650, or blank | Finished trips older than this are deleted by the same hourly job. Blank keeps them forever. Trips are stored separately from positions, so they outlive the position history above. |
+| Units | Metric | Metric or Imperial | How distances and speeds are shown to everyone, on the web and in both apps: km, m and km/h, or mi, ft and mph. It is display only. The API, stored places and trips stay in metres and m/s, so switching never changes any data. |
 | Alert when silent for (minutes) | `30` | 5–1440 | If someone who hasn't paused sharing reports nothing for this long, everyone else gets one "stale" alert (checked every minute, once per silence). |
 
 ## Trips

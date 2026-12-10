@@ -58,6 +58,8 @@ One household per server instance for MVP. Schema includes `circle_id` from day 
     walk/bike/drive from speed, start and end place, simplified route). Retained forever by default, configurable per
     household. Visible to the whole household like the live map; no per-person opt-out and no driving-behaviour
     reports. No trip notifications. Details in [docs/CONFIGURATION.md](docs/CONFIGURATION.md#trips).
+12. Units (built after the MVP list): a household setting, metric (default) or imperial, that the web app and both apps follow
+    for distances, speeds and place radii. The API and stored data stay in metres and m/s.
 
 ### v2
 - Limited circles and per-circle visibility

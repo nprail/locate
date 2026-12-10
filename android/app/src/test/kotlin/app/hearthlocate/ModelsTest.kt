@@ -94,11 +94,25 @@ class ModelsTest {
         assertEquals(90, parseSettings(JSONObject("""{"name":"H","retention_days":30,"trip_retention_days":90,"stale_minutes":30}""")).tripRetentionDays)
     }
 
-    @Test fun distancesAndSpeedsFollowTheRegion() {
-        assertEquals("3.4 mi", distanceText(5400.0, "US"))
-        assertEquals("5.4 km", distanceText(5400.0, "DE"))
-        assertEquals("240 m", distanceText(240.0, "DE"))
-        assertEquals("20 mph", speedText(9.0, "US"))
-        assertEquals("32 km/h", speedText(9.0, "DE"))
+    @Test fun parsesHouseholdUnits() {
+        fun units(extra: String) = parseSettings(JSONObject("""{"name":"H","retention_days":30,"trip_retention_days":null,"stale_minutes":30$extra}""")).units
+        assertEquals(Units.IMPERIAL, units(""","units":"imperial""""))
+        assertEquals(Units.METRIC, units(""","units":"metric""""))
+        assertEquals(Units.METRIC, units("")) // a server from before the setting
+    }
+
+    @Test fun distancesAndSpeedsFollowTheUnitSystem() {
+        java.util.Locale.setDefault(java.util.Locale.US)
+        assertEquals("54 km/h", Units.METRIC.speed(15.0))
+        assertEquals("34 mph", Units.IMPERIAL.speed(15.0))
+        assertEquals("850 m", Units.METRIC.distance(850.0))
+        assertEquals("5.4 km", Units.METRIC.distance(5400.0))
+        assertEquals("328 ft", Units.IMPERIAL.distance(100.0))
+        assertEquals("3.4 mi", Units.IMPERIAL.distance(5400.0))
+        assertEquals("492 ft", Units.IMPERIAL.length(150.0))
+        // The radius slider reads in feet but the server keeps metres.
+        assertEquals(152, Units.IMPERIAL.radiusToMeters(500f))
+        assertEquals(499f, Units.IMPERIAL.radiusFromMeters(152))
+        assertEquals(150, Units.METRIC.radiusToMeters(150f))
     }
 }

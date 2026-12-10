@@ -1,17 +1,6 @@
 import MapKit
 import SwiftUI
 
-/// "45 km/h" or "28 mph", by the phone's region.
-func speedText(_ metersPerSecond: Double) -> String {
-    let unit: UnitSpeed = Locale.current.measurementSystem == .us ? .milesPerHour : .kilometersPerHour
-    return Measurement(value: metersPerSecond, unit: UnitSpeed.metersPerSecond).converted(to: unit)
-        .formatted(.measurement(width: .abbreviated, usage: .asProvided, numberFormatStyle: .number.precision(.fractionLength(0))))
-}
-
-func distanceText(_ meters: Double) -> String {
-    Measurement(value: meters, unit: UnitLength.meters).formatted(.measurement(width: .abbreviated, usage: .road))
-}
-
 extension Trip {
     /// "Home → School". An unnamed end is just "Away"; a trip in progress has no end yet.
     var title: String { "\(startPlace ?? "Away") → \(isActive ? "…" : (endPlace ?? "Away"))" }
@@ -25,6 +14,7 @@ private func durationText(_ seconds: TimeInterval) -> String {
 }
 
 struct TripRow: View {
+    @Environment(AppModel.self) private var model
     let trip: Trip
     var body: some View {
         HStack(spacing: 12) {
@@ -35,7 +25,7 @@ struct TripRow: View {
                     .font(.caption).foregroundStyle(.secondary)
             }
             Spacer()
-            Text(distanceText(trip.distanceM)).font(.subheadline).foregroundStyle(.secondary)
+            Text(model.store.units.distance(trip.distanceM)).font(.subheadline).foregroundStyle(.secondary)
         }
     }
 }
@@ -105,10 +95,10 @@ struct TripDetailView: View {
             }
             Section {
                 LabeledContent("Type", value: trip.modeName)
-                LabeledContent("Distance", value: distanceText(trip.distanceM))
+                LabeledContent("Distance", value: model.store.units.distance(trip.distanceM))
                 LabeledContent("Time", value: durationText(trip.duration))
-                LabeledContent("Average speed", value: speedText(average))
-                LabeledContent("Top speed", value: speedText(trip.maxSpeed))
+                LabeledContent("Average speed", value: model.store.units.speed(average))
+                LabeledContent("Top speed", value: model.store.units.speed(trip.maxSpeed))
             }
             Section {
                 LabeledContent("From", value: trip.startPlace ?? "Away")

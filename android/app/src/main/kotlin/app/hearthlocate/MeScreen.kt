@@ -114,6 +114,7 @@ fun DiagnosticsScreen(modifier: Modifier, onBack: () -> Unit) {
     val tick = resumeTick()
     val running by core.locationRunning.collectAsStateWithLifecycle()
     val fix by core.lastFix.collectAsStateWithLifecycle()
+    val units = rememberUnits()
     val source by core.lastFixSource.collectAsStateWithLifecycle()
     val queued by core.queue.size.collectAsStateWithLifecycle()
     val lastUpload by core.queue.lastUpload.collectAsStateWithLifecycle()
@@ -139,7 +140,7 @@ fun DiagnosticsScreen(modifier: Modifier, onBack: () -> Unit) {
                 Row2("Phone location", if (Sys.locationServicesOn(ctx)) "On" else "Off", ok(Sys.locationServicesOn(ctx)))
                 Row2("Location updates", if (running) "Running" else "Stopped", ok(running || paused), hint = if (paused) "Sharing is paused." else null)
                 Row2("Last fix", fix?.let { ago(it.ts) } ?: "None yet", Color.Unspecified, hint = source?.let { "via $it" })
-                Row2("Accuracy", fix?.accuracy?.let { "±${it.toInt()} m" } ?: "–")
+                Row2("Accuracy", fix?.accuracy?.let { "±${units.length(it)}" } ?: "–")
                 TextButton({ openAppSettings(ctx) }) { Text("Open app settings") }
             }
         }

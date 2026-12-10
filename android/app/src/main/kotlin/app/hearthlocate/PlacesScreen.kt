@@ -50,6 +50,7 @@ fun PlacesScreen(modifier: Modifier, onBack: () -> Unit) {
     val members by core.store.members.collectAsStateWithLifecycle()
     val creds by core.creds.collectAsStateWithLifecycle()
     val isAdmin = members.firstOrNull { it.id == creds?.userId }?.role == Role.ADMIN
+    val units = rememberUnits()
     var editing by remember { mutableStateOf<PlaceDraft?>(null) }
 
     BackHandler { if (editing != null) editing = null else onBack() }
@@ -66,7 +67,7 @@ fun PlacesScreen(modifier: Modifier, onBack: () -> Unit) {
         }
         for (p in places) {
             Card(if (isAdmin) Modifier.clickable { editing = PlaceDraft(p.id, p.name, p.lat, p.lon, p.radiusM) } else Modifier) {
-                Row2(p.name, "${p.radiusM} m" + if (isAdmin) "  ›" else "")
+                Row2(p.name, units.length(p.radiusM.toDouble()) + if (isAdmin) "  ›" else "")
             }
         }
         if (!isAdmin) Text("Only admins can add or edit places.", fontSize = 13.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
@@ -76,6 +77,7 @@ fun PlacesScreen(modifier: Modifier, onBack: () -> Unit) {
 @Composable
 private fun PlaceEditor(modifier: Modifier, initial: PlaceDraft, onDone: () -> Unit) {
     val places by core.store.places.collectAsStateWithLifecycle()
+    val units = rememberUnits()
     var d by remember { mutableStateOf(initial) }
     var busy by remember { mutableStateOf(false) }
     var error by remember { mutableStateOf<String?>(null) }
@@ -113,8 +115,8 @@ private fun PlaceEditor(modifier: Modifier, initial: PlaceDraft, onDone: () -> U
         )
         Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
             OutlinedTextField(d.name, { d = d.copy(name = it) }, Modifier.fillMaxWidth(), label = { Text("Name (Home, School, Church…)") }, singleLine = true)
-            Text("Radius: ${d.radiusM} m")
-            Slider(d.radiusM.toFloat(), { d = d.copy(radiusM = (it / 25).toInt() * 25) }, valueRange = 25f..1000f)
+            Text("Radius: ${units.length(d.radiusM.toDouble())}")
+            Slider(units.radiusFromMeters(d.radiusM), { d = d.copy(radiusM = units.radiusToMeters((it / units.radiusStep).toInt() * units.radiusStep.toFloat())) }, valueRange = units.radiusRange)
             Text(if (d.lat == null) "Tap the map to place it." else "Tap the map to move it.", fontSize = 13.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
             OutlinedButton({
                 val f = core.lastFix.value

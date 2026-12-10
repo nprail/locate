@@ -1,5 +1,5 @@
 import { useEffect, useState, type FormEvent } from 'react'
-import { api, resizeAvatar, type Device, type Settings as HouseholdSettings } from '../api'
+import { api, resizeAvatar, type Device, type Settings as HouseholdSettings, type Units } from '../api'
 import { Avatar, Button, Card, ErrorText, Field, PageTitle, useAction } from '../components/ui'
 import { useLive, useSession } from '../store'
 import { timeAgo } from '../util'
@@ -53,6 +53,7 @@ export default function Settings() {
         retention_days: +d.retention_days,
         trip_retention_days: d.trip_retention_days ? +d.trip_retention_days : null,
         stale_minutes: +d.stale_minutes,
+        units: d.units as Units,
       })
       reload()
       flash('Household settings saved')
@@ -189,6 +190,20 @@ export default function Settings() {
           <form onSubmit={saveHousehold} className="space-y-3" key={JSON.stringify(settings)}>
             <h2 className="font-medium">Household</h2>
             <Field label="Household name" name="name" defaultValue={settings.name} required />
+            <label className="block text-sm">
+              <span className="mb-1 block font-medium text-stone-700">Units</span>
+              <select
+                name="units"
+                defaultValue={settings.units}
+                className="w-full rounded-lg border border-stone-300 bg-white px-3 py-2"
+              >
+                <option value="metric">Metric (km, m, km/h)</option>
+                <option value="imperial">Imperial (mi, ft, mph)</option>
+              </select>
+              <span className="mt-1 block text-xs text-stone-500">
+                Distances and speeds are shown this way for everyone, in the apps and on the web.
+              </span>
+            </label>
             <Field
               label="Keep history for (days)"
               name="retention_days"

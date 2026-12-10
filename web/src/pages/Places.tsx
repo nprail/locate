@@ -2,7 +2,8 @@ import { useState } from 'react'
 import { api, type Place } from '../api'
 import MapView from '../components/MapView'
 import { Button, ErrorText, Field, useAction } from '../components/ui'
-import { useLive, useSession } from '../store'
+import { useLive, useSession, useUnits } from '../store'
+import { formatLength, radiusSlider } from '../util'
 
 type Draft = { id?: string; name: string; lat: number | null; lon: number | null; radius_m: number }
 const blank: Draft = { name: '', lat: null, lon: null, radius_m: 150 }
@@ -11,6 +12,8 @@ const blank: Draft = { name: '', lat: null, lon: null, radius_m: 150 }
 export default function Places() {
   const { user } = useSession()
   const { places, reload } = useLive()
+  const units = useUnits()
+  const slider = radiusSlider(units)
   const isAdmin = user?.role === 'admin'
   const [draft, setDraft] = useState<Draft | null>(null)
   const { busy, error, run } = useAction()
@@ -55,14 +58,16 @@ export default function Places() {
               autoFocus
             />
             <label className="block text-sm">
-              <span className="mb-1 block font-medium text-stone-700">Radius: {draft.radius_m} m</span>
+              <span className="mb-1 block font-medium text-stone-700">
+                Radius: {formatLength(draft.radius_m, units)}
+              </span>
               <input
                 type="range"
-                min={25}
-                max={1000}
-                step={25}
-                value={draft.radius_m}
-                onChange={(e) => setDraft({ ...draft, radius_m: +e.target.value })}
+                min={slider.min}
+                max={slider.max}
+                step={slider.step}
+                value={slider.fromM(draft.radius_m)}
+                onChange={(e) => setDraft({ ...draft, radius_m: slider.toM(+e.target.value) })}
                 className="w-full accent-hearth-700"
               />
             </label>
@@ -97,7 +102,7 @@ export default function Places() {
                 <li key={p.id} className="flex items-center justify-between rounded-xl p-2.5 hover:bg-stone-100">
                   <span>
                     <span className="block font-medium">{p.name}</span>
-                    <span className="text-xs text-stone-500">{p.radius_m} m radius</span>
+                    <span className="text-xs text-stone-500">{formatLength(p.radius_m, units)} radius</span>
                   </span>
                   {isAdmin && (
                     <Button variant="ghost" onClick={() => setDraft(p)}>

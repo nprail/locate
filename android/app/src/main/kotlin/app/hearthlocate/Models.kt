@@ -44,7 +44,7 @@ data class EventItem(
     val type: String, val ts: Instant,
 )
 
-data class Settings(val name: String, val retentionDays: Int, val tripRetentionDays: Int?, val staleMinutes: Int)
+data class Settings(val name: String, val retentionDays: Int, val tripRetentionDays: Int?, val staleMinutes: Int, val units: Units = Units.METRIC)
 
 enum class TripMode(val label: String) {
     WALK("Walk"), BIKE("Ride"), DRIVE("Drive");
@@ -112,7 +112,7 @@ fun parseEvent(o: JSONObject) = EventItem(
 )
 
 fun parseSettings(o: JSONObject) =
-    Settings(o.getString("name"), o.getInt("retention_days"), if (o.isNull("trip_retention_days")) null else o.getInt("trip_retention_days"), o.getInt("stale_minutes"))
+    Settings(o.getString("name"), o.getInt("retention_days"), if (o.isNull("trip_retention_days")) null else o.getInt("trip_retention_days"), o.getInt("stale_minutes"), Units.parse(o.optString("units")))
 
 fun parseTrip(o: JSONObject) = Trip(
     id = o.getString("id"), userId = o.getString("user_id"), active = o.getString("status") == "active",
@@ -128,20 +128,6 @@ fun parseTripPath(o: JSONObject): List<Pair<Double, Double>> =
 fun parseFix(o: JSONObject) = Fix(Instant.parse(o.getString("ts")), o.getDouble("lat"), o.getDouble("lon"), o.dbl("accuracy"), o.dbl("speed"), o.dbl("battery"), o.str("source") ?: "gps")
 
 // --- text ------------------------------------------------------------------------------------
-
-private val milesCountries = setOf("US", "GB", "LR", "MM")
-private fun usesMiles(country: String = java.util.Locale.getDefault().country) = country in milesCountries
-
-/** "3.4 mi" or "5.4 km" (short hops in feet or metres), by the phone's region. */
-fun distanceText(meters: Double, country: String = java.util.Locale.getDefault().country): String =
-    if (usesMiles(country)) {
-        val mi = meters / 1609.344
-        if (mi < 0.1) "${(meters * 3.28084).toInt()} ft" else "%.1f mi".format(java.util.Locale.ROOT, mi)
-    } else if (meters < 1000) "${meters.toInt()} m" else "%.1f km".format(java.util.Locale.ROOT, meters / 1000)
-
-/** "28 mph" or "45 km/h", by the phone's region. */
-fun speedText(mps: Double, country: String = java.util.Locale.getDefault().country): String =
-    if (usesMiles(country)) "${Math.round(mps * 2.23694)} mph" else "${Math.round(mps * 3.6)} km/h"
 
 fun durationText(d: java.time.Duration): String {
     val min = maxOf(1, d.toMinutes())

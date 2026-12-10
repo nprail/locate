@@ -47,14 +47,14 @@ extension Color {
 }
 
 /// "At Home · 5 min ago", "Sharing paused", etc.
-func status(of m: Member, places: [Place]) -> (text: String, color: Color) {
+func status(of m: Member, places: [Place], units: Units) -> (text: String, color: Color) {
     if m.isPaused { return ("Sharing paused", .gray) }
     guard let loc = m.location else { return ("No location yet", .gray) }
     let at = m.placeIds.compactMap { id in places.first { $0.id == id }?.name }.joined(separator: ", ")
     let when = loc.at.formatted(.relative(presentation: .numeric, unitsStyle: .abbreviated))
     if m.stale { return ("Not reporting · \(when)", .orange) }
     if m.tripSince != nil {
-        let speed = loc.speed.map { " · \(speedText($0))" } ?? ""
+        let speed = loc.speed.map { " · \(units.speed($0))" } ?? ""
         return ("On a trip\(speed)", .green)
     }
     return ("\(at.isEmpty ? "Away" : "At \(at)") · \(when)", .green)

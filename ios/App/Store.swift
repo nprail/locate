@@ -16,6 +16,8 @@ final class Store {
     var onMeChanged: ((Member) -> Void)?
 
     var me: Member? { members.first { $0.id == meId } }
+    /// The household's unit system, for showing distances and speeds.
+    var units: Units { settings?.units ?? .metric }
     func member(_ id: String) -> Member? { members.first { $0.id == id } }
 
     private var api: APIClient?

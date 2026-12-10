@@ -209,6 +209,10 @@ test('retention prunes positions and events; settings validate', async () => {
   )
   assert.equal((await call('GET', '/v1/settings', admin.token)).body.stale_minutes, 45)
   assert.equal((await call('PATCH', '/v1/settings', admin.token, { stale_minutes: 1 })).status, 400)
+  assert.equal((await call('GET', '/v1/settings', admin.token)).body.units, 'metric') // the default
+  assert.equal((await call('PATCH', '/v1/settings', admin.token, { units: 'imperial' })).body.units, 'imperial')
+  assert.equal((await call('PATCH', '/v1/settings', admin.token, { units: 'furlongs' })).status, 400)
+  assert.equal((await call('GET', '/v1/settings', admin.token)).body.units, 'imperial')
 
   const count = async (table: string) => (await app.ctx.db.query(`SELECT count(*)::int n FROM ${table}`)).rows[0].n
   const [p0, e0] = [await count('positions'), await count('events')]

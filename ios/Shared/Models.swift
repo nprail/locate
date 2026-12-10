@@ -56,7 +56,13 @@ struct Fix: Codable, Hashable {
     var source: String?
 }
 
-struct HouseholdSettings: Codable { var name: String; var retentionDays: Int; var tripRetentionDays: Int?; var staleMinutes: Int }
+struct HouseholdSettings: Codable {
+    var name: String
+    var retentionDays: Int
+    var tripRetentionDays: Int?
+    var staleMinutes: Int
+    var units: Units? // absent from servers older than the units setting; those are metric
+}
 
 enum TripMode: String, Codable { case walk, bike, drive }
 

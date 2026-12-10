@@ -1,4 +1,5 @@
 import type { Member, Place } from '../api'
+import { useUnits } from '../store'
 import { statusOf } from '../util'
 import { Avatar, BatteryText } from './ui'
 
@@ -18,7 +19,7 @@ export default function MemberRow({
   selected?: boolean
   onClick?: () => void
 }) {
-  const s = statusOf(m, places, now)
+  const s = statusOf(m, places, now, useUnits())
   return (
     <button
       onClick={onClick}

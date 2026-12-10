@@ -66,4 +66,23 @@ final class ModelsTests: XCTestCase {
         let s = try JSON.decoder.decode(HouseholdSettings.self, from: Data(#"{"name":"H","retention_days":30,"trip_retention_days":null,"stale_minutes":30}"#.utf8))
         XCTAssertNil(s.tripRetentionDays)
     }
+
+    func testFormatsDistancesAndSpeedsByUnitSystem() {
+        XCTAssertEqual(Units.metric.speed(15), "54 km/h")
+        XCTAssertEqual(Units.imperial.speed(15), "34 mph")
+        XCTAssertEqual(Units.metric.distance(850), "850 m")
+        XCTAssertEqual(Units.metric.distance(5400), "5.4 km")
+        XCTAssertEqual(Units.imperial.distance(100), "328 ft")
+        XCTAssertEqual(Units.imperial.distance(5400), "3.4 mi")
+        XCTAssertEqual(Units.imperial.length(150), "492 ft")
+        // The radius slider reads in feet but the server keeps metres.
+        XCTAssertEqual(Units.imperial.radiusToMeters(500), 152)
+        XCTAssertEqual(Units.imperial.radiusFromMeters(152), 499)
+        XCTAssertEqual(Units.metric.radiusToMeters(150), 150)
+    }
+
+    func testDecodesHouseholdUnits() throws {
+        let json = #"{"name":"The Parkers","retention_days":30,"trip_retention_days":null,"stale_minutes":45,"units":"imperial"}"#
+        XCTAssertEqual(try JSON.decoder.decode(HouseholdSettings.self, from: Data(json.utf8)).units, .imperial)
+    }
 }
