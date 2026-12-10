@@ -1,4 +1,5 @@
-import { useState, type ButtonHTMLAttributes, type InputHTMLAttributes, type ReactNode } from 'react'
+import { useEffect, useState, type ButtonHTMLAttributes, type InputHTMLAttributes, type ReactNode } from 'react'
+import { cachedAvatar, loadAvatar } from '../api'
 import { colorFor, initials } from '../util'
 
 const cx = (...c: (string | false | undefined)[]) => c.filter(Boolean).join(' ')
@@ -65,13 +66,26 @@ export const Badge = ({
   </span>
 )
 
-export function Avatar({ id, name, size = 36 }: { id: string; name: string; size?: number }) {
+/** A member's photo (`at` is their avatar_at), or coloured initials without one. */
+export function Avatar({ id, name, at, size = 36 }: { id: string; name: string; at?: string | null; size?: number }) {
+  const [url, setUrl] = useState(cachedAvatar(id, at ?? null))
+  useEffect(() => {
+    let live = true
+    setUrl(cachedAvatar(id, at ?? null))
+    loadAvatar(id, at ?? null).then((u) => live && setUrl(u ?? undefined))
+    return () => void (live = false)
+  }, [id, at])
   return (
     <span
-      className="inline-grid shrink-0 place-items-center rounded-full font-semibold text-white"
-      style={{ background: colorFor(id), width: size, height: size, fontSize: size * 0.38 }}
+      className="inline-grid shrink-0 place-items-center overflow-hidden rounded-full bg-cover bg-center font-semibold text-white"
+      style={{
+        background: url ? `center / cover url(${url})` : colorFor(id),
+        width: size,
+        height: size,
+        fontSize: size * 0.38,
+      }}
     >
-      {initials(name)}
+      {!url && initials(name)}
     </span>
   )
 }

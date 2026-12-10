@@ -54,6 +54,7 @@ or [docs/SYNOLOGY.md](docs/SYNOLOGY.md) for a Synology NAS.
 | Arrive/leave | Server-side geofence engine with hysteresis; push to everyone else |
 | History | 30 days by default (configurable); trail view with scrubber |
 | Trips | Detected on the server from the normal position fixes: start, end, distance, walk/bike/drive, start and end place, route. Kept forever by default (configurable) |
+| Profile photos | Each person can upload one (web, iOS, Android); it shows on the map, member cards and lists. Stored in Postgres, resized to 256 px by the app |
 | Alerts | Stale (silent too long), location permission revoked, paused/resumed |
 | Pause sharing | Visible to everyone; server drops uploads while paused |
 | Push | APNs/FCM through a [push relay](relay/README.md), opaque payloads ([docs/PUSH.md](docs/PUSH.md)). Both apps are wired up; Android push is an opt-in build setting. |

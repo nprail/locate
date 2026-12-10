@@ -1,3 +1,4 @@
+import PhotosUI
 import SwiftUI
 
 struct SettingsView: View {
@@ -5,6 +6,7 @@ struct SettingsView: View {
     @State private var error: String?
     @State private var confirmSignOut = false
     @State private var busy = false
+    @State private var picked: PhotosPickerItem?
 
     private var me: Member? { model.store.me }
 
@@ -19,6 +21,9 @@ struct SettingsView: View {
                             Text("\(model.store.settings?.name ?? "") · \(me?.role.rawValue.capitalized ?? "")").font(.subheadline).foregroundStyle(.secondary)
                         }
                     }
+                    PhotosPicker(selection: $picked, matching: .images) { Text(me?.avatarAt == nil ? "Add photo" : "Change photo") }
+                        .disabled(busy)
+                    if me?.avatarAt != nil { Button("Remove photo", role: .destructive) { Task { await setPhoto(nil) } }.disabled(busy) }
                 }
 
                 Section {
@@ -54,10 +59,30 @@ struct SettingsView: View {
                 }
             }
             .navigationTitle("Me")
+            .onChange(of: picked) { _, item in
+                guard let item else { return }
+                Task {
+                    let data = try? await item.loadTransferable(type: Data.self)
+                    picked = nil
+                    guard let jpeg = data.flatMap(avatarJPEG(from:)) else { error = "Couldn't read that photo"; return }
+                    await setPhoto(jpeg)
+                }
+            }
             .confirmationDialog("Sign out of Hearth Locate?", isPresented: $confirmSignOut, titleVisibility: .visible) {
                 Button("Sign out", role: .destructive) { model.signOut() }
             } message: { Text("This phone will stop sharing your location.") }
         }
+    }
+
+    /// nil removes the photo. The household sees the change over the live connection; we refresh to be sure.
+    private func setPhoto(_ jpeg: Data?) async {
+        busy = true; error = nil
+        do {
+            if let jpeg { try await model.api?.put("/v1/me/avatar", data: jpeg, contentType: "image/jpeg") }
+            else { try await model.api?.send("DELETE", "/v1/me/avatar") }
+            await model.store.reload()
+        } catch { self.error = error.localizedDescription }
+        busy = false
     }
 
     private func setPaused(_ paused: Bool) async {

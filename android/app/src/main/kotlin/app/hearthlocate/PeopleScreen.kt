@@ -115,7 +115,7 @@ fun PeopleScreen(modifier: Modifier, onBack: () -> Unit) {
                 members.forEach { m ->
                     var menu by remember { mutableStateOf(false) }
                     Row(Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 10.dp), verticalAlignment = Alignment.CenterVertically) {
-                        Avatar(m.name, m.id, ringColor(m), 36.dp)
+                        Avatar(m.name, m.id, ringColor(m), 36.dp, m.avatarAt)
                         Text(m.name, Modifier.weight(1f).padding(start = 12.dp))
                         if (m.id == myId) {
                             Text(m.role.label, color = MaterialTheme.colorScheme.onSurfaceVariant)

@@ -32,6 +32,7 @@ data class Member(
     val placeIds: List<String>,
     val tripSince: Instant?, // set while the person is on a trip
     val location: Loc?,
+    val avatarAt: Instant? = null, // when the profile photo last changed; null = none (also the cache key)
 ) {
     val isPaused get() = pausedAt != null
 }
@@ -101,6 +102,7 @@ fun parseMember(o: JSONObject) = Member(
     location = o.optJSONObject("location")?.let {
         Loc(it.getDouble("lat"), it.getDouble("lon"), it.dbl("accuracy"), it.dbl("speed"), it.dbl("battery"), Instant.parse(it.getString("at")))
     },
+    avatarAt = o.time("avatar_at"),
 )
 
 fun parsePlace(o: JSONObject) = Place(o.getString("id"), o.getString("name"), o.getDouble("lat"), o.getDouble("lon"), o.getInt("radius_m"))

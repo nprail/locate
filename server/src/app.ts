@@ -35,6 +35,10 @@ export async function buildApp(config: Config, opts: { jobs?: boolean } = {}) {
 
   await app.register(rateLimit, { max: config.rateLimitMax, timeWindow: '1 minute' })
   await app.register(websocket)
+  // Profile photos are uploaded as the raw image bytes (see routes/me.ts).
+  app.addContentTypeParser(['image/jpeg', 'image/png', 'image/webp'], { parseAs: 'buffer' }, (_req, body, done) =>
+    done(null, body),
+  )
 
   app.setErrorHandler((err: any, req, reply) => {
     if (err instanceof ZodError)

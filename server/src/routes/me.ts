@@ -6,6 +6,17 @@ import { broadcastMember, getMember, updateDevice } from '../members.js'
 import { recordEvent } from '../notify.js'
 import { password } from './auth.js'
 
+/** Profile photos stay small: clients resize to about 256 px, which is tens of KB. */
+const AVATAR_MAX = 256 * 1024
+
+/** The format by magic bytes, never by the client's say-so. */
+function sniffImage(b: Buffer): string | null {
+  if (b.length > 3 && b[0] === 0xff && b[1] === 0xd8 && b[2] === 0xff) return 'image/jpeg'
+  if (b.length > 8 && b.subarray(0, 8).equals(Buffer.from([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a]))) return 'image/png'
+  if (b.length > 12 && b.toString('latin1', 0, 4) === 'RIFF' && b.toString('latin1', 8, 12) === 'WEBP') return 'image/webp'
+  return null
+}
+
 /** Everything about "me": profile, sharing pause, and my devices. */
 export default async function meRoutes(app: FastifyInstance) {
   const ctx = app.ctx
@@ -35,6 +46,27 @@ export default async function meRoutes(app: FastifyInstance) {
       ])
     }
     if (body.name) await db.query('UPDATE users SET name = $2 WHERE id = $1', [req.auth.user_id, body.name])
+    await broadcastMember(ctx, req.auth.circle_id, req.auth.user_id)
+    return reply.code(204).send()
+  })
+
+  // Set my profile photo: the body is the raw image (jpeg, png or webp), up to 256 KB.
+  app.put('/v1/me/avatar', { ...auth, bodyLimit: AVATAR_MAX }, async (req, reply) => {
+    const image = req.body
+    const type = Buffer.isBuffer(image) ? sniffImage(image) : null
+    if (!Buffer.isBuffer(image) || !type)
+      throw new HttpError(400, 'invalid_request', 'Send a JPEG, PNG or WebP image as the request body')
+    await db.query(
+      `INSERT INTO avatars (user_id, content_type, image) VALUES ($1,$2,$3)
+       ON CONFLICT (user_id) DO UPDATE SET content_type = $2, image = $3, updated_at = now()`,
+      [req.auth.user_id, type, image],
+    )
+    await broadcastMember(ctx, req.auth.circle_id, req.auth.user_id)
+    return reply.code(204).send()
+  })
+
+  app.delete('/v1/me/avatar', auth, async (req, reply) => {
+    await db.query('DELETE FROM avatars WHERE user_id = $1', [req.auth.user_id])
     await broadcastMember(ctx, req.auth.circle_id, req.auth.user_id)
     return reply.code(204).send()
   })

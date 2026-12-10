@@ -49,6 +49,27 @@ object Api {
             }
         }
 
+    /** GET returning raw bytes (profile photos). */
+    suspend fun getBytes(server: String, path: String, token: String): ByteArray = withContext(Dispatchers.IO) {
+        val req = Request.Builder().url(server.trimEnd('/') + path).header("Authorization", "Bearer $token").build()
+        http.newCall(req).execute().use { r ->
+            if (!r.isSuccessful) throw ApiError(r.code, "http_${r.code}", "Server error (${r.code})")
+            r.body!!.bytes()
+        }
+    }
+
+    /** PUT raw bytes instead of JSON (profile photos). */
+    suspend fun putBytes(server: String, path: String, token: String, bytes: ByteArray, contentType: String) = withContext(Dispatchers.IO) {
+        val req = Request.Builder().url(server.trimEnd('/') + path).header("Authorization", "Bearer $token")
+            .put(bytes.toRequestBody(contentType.toMediaType())).build()
+        http.newCall(req).execute().use { r ->
+            if (!r.isSuccessful) {
+                val j = runCatching { JSONObject(r.body?.string().orEmpty()) }.getOrNull()
+                throw ApiError(r.code, j?.optString("error") ?: "http_${r.code}", j?.optString("message") ?: "Server error (${r.code})")
+            }
+        }
+    }
+
     /** http://host → ws://host/v1/live */
     fun liveUrl(server: String) = server.trimEnd('/').replaceFirst("http", "ws") + "/v1/live"
 

@@ -83,6 +83,12 @@ class ModelsTest {
         assertEquals(Instant.parse("2026-12-09T08:00:00Z"), m.tripSince)
     }
 
+    @Test fun parsesProfilePhotoVersion() {
+        val base = """{"id":"u1","name":"A","role":"member","paused_at":null,"stale":false,"location_permission":null,"place_ids":[],"trip_since":null,"location":null"""
+        assertNull(parseMember(JSONObject("$base}")).avatarAt)
+        assertEquals(Instant.parse("2026-12-09T08:00:00Z"), parseMember(JSONObject("$base,\"avatar_at\":\"2026-12-09T08:00:00Z\"}")).avatarAt)
+    }
+
     @Test fun parsesTripRetentionSetting() {
         assertNull(parseSettings(JSONObject("""{"name":"H","retention_days":30,"trip_retention_days":null,"stale_minutes":30}""")).tripRetentionDays)
         assertEquals(90, parseSettings(JSONObject("""{"name":"H","retention_days":30,"trip_retention_days":90,"stale_minutes":30}""")).tripRetentionDays)

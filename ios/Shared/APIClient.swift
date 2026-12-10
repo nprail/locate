@@ -18,7 +18,7 @@ struct APIClient {
     var baseURL: URL
     var token: String?
 
-    private func perform(_ method: String, _ path: String, _ body: (any Encodable)?) async throws -> Data {
+    private func perform(_ method: String, _ path: String, _ body: (any Encodable)?, raw: (data: Data, type: String)? = nil) async throws -> Data {
         guard let url = URL(string: path, relativeTo: baseURL) else { throw APIError(status: 0, code: "bad_url", message: "Bad URL") }
         var req = URLRequest(url: url, timeoutInterval: 20)
         req.httpMethod = method
@@ -26,6 +26,10 @@ struct APIClient {
         if let body {
             req.setValue("application/json", forHTTPHeaderField: "Content-Type")
             req.httpBody = try JSON.encoder.encode(AnyEncodable(wrapped: body))
+        }
+        if let raw {
+            req.setValue(raw.type, forHTTPHeaderField: "Content-Type")
+            req.httpBody = raw.data
         }
         let (data, response) = try await URLSession.shared.data(for: req)
         let status = (response as? HTTPURLResponse)?.statusCode ?? 0
@@ -42,6 +46,14 @@ struct APIClient {
 
     func send<T: Decodable>(_ method: String, _ path: String, _ body: (any Encodable)? = nil) async throws -> T {
         try JSON.decoder.decode(T.self, from: await perform(method, path, body))
+    }
+
+    /// The response body as-is, for images.
+    func getData(_ path: String) async throws -> Data { try await perform("GET", path, nil) }
+
+    /// Send raw bytes (a profile photo) instead of JSON. For endpoints that answer 204.
+    func put(_ path: String, data: Data, contentType: String) async throws {
+        _ = try await perform("PUT", path, nil, raw: (data, contentType))
     }
 
     /// For endpoints that answer 204 No Content.

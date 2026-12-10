@@ -10,10 +10,12 @@ extension Color {
     })
 }
 
-/// A person's initials on a colour derived from their id (same palette as the web app).
+/// A person's photo, or their initials on a colour derived from their id (same palette as the web app).
 struct AvatarView: View {
+    @Environment(AppModel.self) private var model
     let member: Member
     var size: CGFloat = 40
+    @State private var photo: UIImage?
     private static let palette: [Color] = [.init(hex: 0xb45309), .init(hex: 0x0f766e), .init(hex: 0x7c3aed), .init(hex: 0xbe123c),
                                            .init(hex: 0x1d4ed8), .init(hex: 0x4d7c0f), .init(hex: 0xc2410c), .init(hex: 0x0e7490)]
 
@@ -22,11 +24,17 @@ struct AvatarView: View {
     private var color: Color { Self.palette[member.id.unicodeScalars.reduce(0) { $0 + Int($1.value) } % Self.palette.count] }
 
     var body: some View {
-        Text(initials)
-            .font(.system(size: size * 0.38, weight: .semibold))
-            .foregroundStyle(.white)
+        Group {
+            if let photo = photo ?? AvatarStore.shared.cached(member) {
+                Image(uiImage: photo).resizable().scaledToFill()
+            } else {
+                Text(initials).font(.system(size: size * 0.38, weight: .semibold)).foregroundStyle(.white)
+            }
+        }
             .frame(width: size, height: size)
-            .background(color, in: Circle())
+            .background(color)
+            .clipShape(Circle())
+            .task(id: member.avatarAt) { photo = await AvatarStore.shared.image(for: member, api: model.api) }
             .overlay(Circle().stroke(ring, lineWidth: 3))
             .opacity(member.isPaused || member.stale ? 0.75 : 1)
     }

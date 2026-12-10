@@ -39,6 +39,8 @@ address. Release builds refuse cleartext traffic.
 - **Upload:** every fix goes to a persisted queue (`filesDir/position-queue.json`), sent oldest-first in batches of
   200 to `POST /v1/positions`. Retries with backoff, flushes when the network returns, drops batches the server
   rejects permanently (4xx), signs out on 401, and stops and clears when the server says the user is paused.
+- **Profile photo:** Me tab → Add photo (system photo picker, no permission prompt). The app crops to a square and
+  shrinks it to 256 px before upload. Photos are fetched with the bearer token and cached by `avatar_at`.
 - **Trips:** tap a person on the map, then Trips, for their trip list; a trip shows a route map, distance, time and
   speeds (miles in US/GB/LR/MM, else km). The server detects trips; the app only displays them.
 - **Sharing is always visible:** the notification, plus a banner on the map and Me tab that says what's wrong when
@@ -91,6 +93,7 @@ app/src/main/kotlin/app/hearthlocate/
   HearthMap.kt          The one MapLibre map composable (places, members, trail, draft circle)
   PlacesScreen.kt       Places list + admin editor
   TripsScreen.kt        Trip list and trip detail with route map
+  Avatars.kt            Profile photo fetch, cache, resize and upload
   Core.kt               Shared state: credentials, sign-in/out, pause, authenticated API calls
   Api.kt                OkHttp wrapper, ApiError, Vault (Keystore-encrypted token)
   Models.kt             API types + org.json parsing, event text, invite-link parser

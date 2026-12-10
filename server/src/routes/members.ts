@@ -16,6 +16,21 @@ export default async function memberRoutes(app: FastifyInstance) {
 
   app.get('/v1/members', auth, async (req) => listMembers(ctx, req.auth.circle_id))
 
+  // A member's profile photo. Needs the bearer token, so clients fetch it with auth and cache it by `avatar_at`.
+  app.get<{ Params: { id: string } }>('/v1/members/:id/avatar', auth, async (req, reply) => {
+    const { id: userId } = id.parse(req.params)
+    const { rows } = await db.query(
+      `SELECT a.content_type, a.image FROM avatars a JOIN memberships m ON m.user_id = a.user_id
+       WHERE a.user_id = $1 AND m.circle_id = $2`,
+      [userId, req.auth.circle_id],
+    )
+    if (!rows[0]) throw new HttpError(404, 'not_found', 'No profile photo')
+    return reply
+      .header('content-type', rows[0].content_type)
+      .header('cache-control', 'private, max-age=31536000, immutable') // clients add ?v=<avatar_at>, so it never goes stale
+      .send(rows[0].image)
+  })
+
   app.patch<{ Params: { id: string } }>('/v1/members/:id', admin, async (req, reply) => {
     const { id: userId } = id.parse(req.params)
     const body = z

@@ -6,7 +6,7 @@ import { recordEvent } from './notify.js'
 /** The public view of a member, as returned by GET /v1/members and pushed over WebSocket. */
 export async function listMembers(ctx: Ctx, circleId: string, userId?: string) {
   const { rows } = await ctx.db.query(
-    `SELECT u.id, u.name, u.role, u.paused_at, c.stale_minutes,
+    `SELECT u.id, u.name, u.role, u.paused_at, c.stale_minutes, av.updated_at AS avatar_at,
             ld.last_lat, ld.last_lon, ld.last_accuracy, ld.last_speed, ld.last_battery, ld.last_position_at,
             pd.location_permission,
             (SELECT started_at FROM trips t WHERE t.user_id = u.id AND t.status = 'active') AS trip_since,
@@ -14,6 +14,7 @@ export async function listMembers(ctx: Ctx, circleId: string, userId?: string) {
      FROM users u
      JOIN memberships m ON m.user_id = u.id AND m.circle_id = $1
      JOIN circles c ON c.id = m.circle_id
+     LEFT JOIN avatars av ON av.user_id = u.id
      LEFT JOIN LATERAL (SELECT * FROM devices WHERE user_id = u.id AND last_position_at IS NOT NULL
                         ORDER BY last_position_at DESC LIMIT 1) ld ON true
      LEFT JOIN LATERAL (SELECT location_permission FROM devices WHERE user_id = u.id AND platform <> 'web'
@@ -27,6 +28,7 @@ export async function listMembers(ctx: Ctx, circleId: string, userId?: string) {
     name: r.name,
     role: r.role,
     paused_at: r.paused_at,
+    avatar_at: r.avatar_at, // when the profile photo last changed (null = none); also the cache key for GET /v1/members/:id/avatar
     location_permission: r.location_permission,
     place_ids: r.place_ids,
     trip_since: r.trip_since, // set while the person is on a trip

@@ -34,6 +34,8 @@ and call the accept endpoint themselves.
 |---|---|
 | `GET /v1/me` | My member record (see Member below) plus `device_id` |
 | `PATCH /v1/me` | `{name?, current_password?, new_password?}` |
+| `PUT /v1/me/avatar` | Set my profile photo. The body is the raw image (`Content-Type: image/jpeg`, `image/png` or `image/webp`), up to 256 KB, checked by its magic bytes. Resize to about 256 px first (the apps do). `204`; the household gets a live update. |
+| `DELETE /v1/me/avatar` | Remove my profile photo |
 | `PUT /v1/me/sharing` | `{paused: bool}` → my Member. Pausing makes the server drop uploads. A child pausing alerts admins. |
 | `PATCH /v1/devices/me` | `{name?, location_permission?: "always"\|"while_in_use"\|"denied", push_provider?, push_target?}`. Report permission changes here (even when no positions are flowing). Going from `always` to anything else alerts the household. |
 | `GET /v1/devices` | My devices (`current` marks the caller) |
@@ -62,6 +64,7 @@ and call the accept endpoint themselves.
 | | |
 |---|---|
 | `GET /v1/members` | All members with current state |
+| `GET /v1/members/{id}/avatar` | A member's profile photo (`404` if none). Needs the bearer token, so fetch it with auth rather than as an `<img src>`; the response is immutable, so cache by `avatar_at` |
 | `GET /v1/members/{id}/history?from&to&limit` | Positions, oldest first. Defaults: last 24 h, limit 5000 (max 20000) |
 | `GET /v1/places` | Places |
 | `GET /v1/events?limit&before&user_id` | Timeline, newest first. Page with `before=<last ts>`. |
@@ -75,6 +78,7 @@ and call the accept endpoint themselves.
 ```json
 { "id": "…", "name": "Mia", "role": "child",
   "paused_at": null,            // set while sharing is paused
+  "avatar_at": null,            // when the profile photo last changed; null = no photo. Use it as the cache key
   "stale": false,               // silent longer than stale_minutes (not set while paused)
   "location_permission": "always",
   "place_ids": ["…"],           // places they're currently inside

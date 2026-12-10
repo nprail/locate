@@ -19,6 +19,7 @@ struct Member: Codable, Identifiable, Hashable {
     var name: String
     var role: Role
     var pausedAt: Date?
+    var avatarAt: Date? // when the profile photo last changed; nil = no photo (also the cache key)
     var stale: Bool
     var locationPermission: String?
     var placeIds: [String]

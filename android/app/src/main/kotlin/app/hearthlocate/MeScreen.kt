@@ -1,5 +1,8 @@
 package app.hearthlocate
 
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.PickVisualMediaRequest
+import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
@@ -55,12 +58,23 @@ fun MeScreen(modifier: Modifier = Modifier) {
         Text("Me", fontSize = 32.sp, fontWeight = FontWeight.Bold)
         Card {
             Row(Modifier.padding(16.dp), verticalAlignment = Alignment.CenterVertically) {
-                Avatar(me?.name ?: "?", me?.id ?: "", me?.let(::ringColor), 56.dp)
+                Avatar(me?.name ?: "?", me?.id ?: "", me?.let(::ringColor), 56.dp, me?.avatarAt)
                 Column(Modifier.padding(start = 14.dp)) {
                     Text(me?.name ?: "…", fontWeight = FontWeight.Bold, fontSize = 20.sp)
                     Text("${settings?.name ?: "Household"} · ${me?.role?.label ?: ""}", color = MaterialTheme.colorScheme.onSurfaceVariant)
                 }
             }
+        }
+
+        val ctx = LocalContext.current
+        val picker = rememberLauncherForActivityResult(ActivityResultContracts.PickVisualMedia()) { uri ->
+            if (uri != null) { error = null; scope.launch { runCatching { Avatars.set(ctx, uri) }.onFailure { error = it.message } } }
+        }
+        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            OutlinedButton({ picker.launch(PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.ImageOnly)) }) {
+                Text(if (me?.avatarAt == null) "Add photo" else "Change photo")
+            }
+            if (me?.avatarAt != null) TextButton({ error = null; scope.launch { runCatching { Avatars.remove() }.onFailure { error = it.message } } }) { Text("Remove") }
         }
 
         Text("Location sharing", fontWeight = FontWeight.SemiBold, color = MaterialTheme.colorScheme.onSurfaceVariant)

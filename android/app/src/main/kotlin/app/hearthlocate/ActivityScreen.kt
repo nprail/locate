@@ -39,7 +39,7 @@ fun ActivityScreen(modifier: Modifier = Modifier) {
             val who = members.firstOrNull { it.id == e.userId }
             Card {
                 Row(Modifier.padding(12.dp), verticalAlignment = Alignment.CenterVertically) {
-                    Avatar(who?.name ?: "?", e.userId, null, 40.dp)
+                    Avatar(who?.name ?: "?", e.userId, null, 40.dp, who?.avatarAt)
                     Column(Modifier.weight(1f).padding(start = 12.dp)) {
                         Text(describe(e, who?.name ?: "Someone"))
                         Text(ago(e.ts), fontSize = 12.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)

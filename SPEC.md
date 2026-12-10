@@ -53,7 +53,8 @@ One household per server instance for MVP. Schema includes `circle_id` from day 
 7. Pause sharing (adults), visible to others
 8. Push via APNs/FCM through the project relay
 9. Responsive web app (React + Tailwind): live map, history, places, member list. Works on phones and desktops, same login
-10. Trips (built after the MVP list): the server derives them from the normal position fixes (start, end, distance,
+10. Profile photos (built after the MVP list): each person can upload one (stored in Postgres, resized to 256 px by the client, served with auth).
+11. Trips (built after the MVP list): the server derives them from the normal position fixes (start, end, distance,
     walk/bike/drive from speed, start and end place, simplified route). Retained forever by default, configurable per
     household. Visible to the whole household like the live map; no per-person opt-out and no driving-behaviour
     reports. No trip notifications. Details in [docs/CONFIGURATION.md](docs/CONFIGURATION.md#trips).
@@ -106,6 +107,7 @@ Native apps are preferred because background location is the core of the product
 ## 8. Data model (sketch)
 
 - `users(id, name, role, ...)`
+- `avatars(user_id, content_type, image, updated_at)` (profile photo bytes, at most 256 KB)
 - `circles(id, name)` (single household in MVP)
 - `memberships(user_id, circle_id)`
 - `devices(id, user_id, platform, token_hash, push_provider, push_target, last_seen)`

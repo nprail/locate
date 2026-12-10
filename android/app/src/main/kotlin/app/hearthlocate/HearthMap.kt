@@ -5,6 +5,7 @@ import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
@@ -146,7 +147,12 @@ fun HearthMap(
     }
 
     // Keep the data in sync with the inputs.
-    LaunchedEffect(styleReady, members, places, trail, draft) {
+    // Photos arrive after the markers are first drawn; bump this to redraw them.
+    var photos by remember { mutableIntStateOf(0) }
+    LaunchedEffect(members) {
+        for (mem in members) if (mem.avatarAt != null && Avatars.cached(mem.id, mem.avatarAt) == null && Avatars.load(mem.id, mem.avatarAt) != null) photos++
+    }
+    LaunchedEffect(styleReady, members, places, trail, draft, photos) {
         val m = map ?: return@LaunchedEffect
         if (!styleReady) return@LaunchedEffect
         m.getStyle { style ->
@@ -163,8 +169,9 @@ fun HearthMap(
             val located = members.filter { it.location != null }
             src(MEMBERS)?.setGeoJson(FeatureCollection.fromFeatures(located.map { mem ->
                 val l = mem.location!!
-                val key = "av-${mem.id}-${mem.name}-${ringColor(mem).value}"
-                if (style.getImage(key) == null) style.addImage(key, avatarBitmap(mem, (48 * density).toInt()))
+                val photo = Avatars.cached(mem.id, mem.avatarAt)
+                val key = "av-${mem.id}-${mem.name}-${ringColor(mem).value}-${if (photo != null) mem.avatarAt else ""}"
+                if (style.getImage(key) == null) style.addImage(key, avatarBitmap(mem, (48 * density).toInt(), photo))
                 Feature.fromGeometry(Point.fromLngLat(l.lon, l.lat)).also { it.addStringProperty("id", mem.id); it.addStringProperty("img", key) }
             }))
             // Fit everyone once, as soon as someone has a location.

@@ -20,7 +20,7 @@ const nav = [
 /** Responsive shell: sidebar on desktop, bottom tab bar on phones. */
 export default function Layout() {
   const { user } = useSession()
-  const { settings, connected } = useLive()
+  const { settings, connected, me } = useLive()
   return (
     <div className="flex h-full flex-col md:flex-row">
       <aside className="hidden w-56 shrink-0 flex-col border-r border-stone-200 bg-white p-3 md:flex">
@@ -43,7 +43,7 @@ export default function Layout() {
           ))}
         </nav>
         <NavLink to="/settings" className="flex items-center gap-2 rounded-lg p-2 hover:bg-stone-100">
-          {user && <Avatar id={user.id} name={user.name} size={32} />}
+          {user && <Avatar id={user.id} name={user.name} at={me?.avatar_at} size={32} />}
           <span className="min-w-0 flex-1 truncate text-sm font-medium">{user?.name}</span>
           <span
             title={connected ? 'Live' : 'Reconnecting…'}
@@ -59,7 +59,7 @@ export default function Layout() {
             title={connected ? 'Live' : 'Reconnecting…'}
             className={`size-2 rounded-full ${connected ? 'bg-emerald-500' : 'bg-amber-500'}`}
           />
-          {user && <Avatar id={user.id} name={user.name} size={28} />}
+          {user && <Avatar id={user.id} name={user.name} at={me?.avatar_at} size={28} />}
         </NavLink>
       </header>
 

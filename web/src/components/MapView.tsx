@@ -1,6 +1,6 @@
 import maplibregl from 'maplibre-gl'
 import { useEffect, useRef } from 'react'
-import type { Member, Place } from '../api'
+import { cachedAvatar, loadAvatar, type Member, type Place } from '../api'
 import { useSession } from '../store'
 import { colorFor, initials } from '../util'
 
@@ -168,8 +168,16 @@ export default function MapView(props: Props) {
         const ring = mem.paused_at ? '#a8a29e' : mem.stale ? '#f59e0b' : '#10b981'
         div.className =
           'grid size-10 place-items-center rounded-full text-sm font-semibold text-white shadow-lg transition-transform'
-        div.style.cssText = `background:${colorFor(mem.id)};border:3px solid ${ring};opacity:${mem.paused_at || mem.stale ? 0.75 : 1};transform:${mem.id === selectedId ? 'scale(1.25)' : 'none'};z-index:${mem.id === selectedId ? 2 : 1}`
-        div.textContent = initials(mem.name)
+        const photo = cachedAvatar(mem.id, mem.avatar_at)
+        div.style.cssText = `background:${photo ? `center / cover url(${photo})` : colorFor(mem.id)};border:3px solid ${ring};opacity:${mem.paused_at || mem.stale ? 0.75 : 1};transform:${mem.id === selectedId ? 'scale(1.25)' : 'none'};z-index:${mem.id === selectedId ? 2 : 1}`
+        div.textContent = photo ? '' : initials(mem.name)
+        if (mem.avatar_at && !photo) {
+          const key = `${mem.id}|${mem.avatar_at}`
+          div.dataset.av = key
+          loadAvatar(mem.id, mem.avatar_at).then((u) => {
+            if (u && div.dataset.av === key) (div.style.background = `center / cover url(${u})`, (div.textContent = ''))
+          })
+        }
         div.title = mem.name
         mk.setLngLat([mem.location!.lon, mem.location!.lat])
       }

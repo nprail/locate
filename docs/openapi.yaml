@@ -57,6 +57,7 @@ components:
         name: { type: string }
         role: { $ref: "#/components/schemas/Role" }
         paused_at: { type: string, format: date-time, nullable: true }
+        avatar_at: { type: string, format: date-time, nullable: true, description: When the profile photo last changed; null means none. Cache key for the avatar image. }
         stale: { type: boolean }
         location_permission: { type: string, enum: [always, while_in_use, denied], nullable: true }
         place_ids: { type: array, items: { type: string, format: uuid } }
@@ -252,6 +253,37 @@ paths:
                 current_password: { type: string }
                 new_password: { type: string, minLength: 8 }
       responses: { "204": { $ref: "#/components/responses/NoContent" } }
+  /v1/me/avatar:
+    put:
+      summary: Set my profile photo
+      description: The body is the raw image, up to 256 KB. The type is checked by magic bytes. Clients should resize to about 256 px.
+      requestBody:
+        required: true
+        content:
+          image/jpeg: { schema: { type: string, format: binary } }
+          image/png: { schema: { type: string, format: binary } }
+          image/webp: { schema: { type: string, format: binary } }
+      responses:
+        '204': { description: Saved }
+        '400': { description: Not a JPEG, PNG or WebP image }
+        '413': { description: Larger than 256 KB }
+    delete:
+      summary: Remove my profile photo
+      responses:
+        '204': { description: Removed }
+  /v1/members/{id}/avatar:
+    get:
+      summary: A member's profile photo
+      parameters:
+        - { name: id, in: path, required: true, schema: { type: string, format: uuid } }
+      responses:
+        '200':
+          description: The image. Immutable; cache by avatar_at.
+          content:
+            image/jpeg: { schema: { type: string, format: binary } }
+            image/png: { schema: { type: string, format: binary } }
+            image/webp: { schema: { type: string, format: binary } }
+        '404': { description: No profile photo }
   /v1/me/sharing:
     put:
       summary: Pause or resume sharing

@@ -40,6 +40,13 @@ final class ModelsTests: XCTestCase {
         XCTAssertEqual(describe(e, name: "Mia"), "Mia arrived at School")
     }
 
+    func testDecodesProfilePhotoVersion() throws {
+        let base = #"{"id":"u1","name":"A","role":"member","paused_at":null,"stale":false,"location_permission":null,"place_ids":[],"trip_since":null,"location":null"#
+        XCTAssertNil(try JSON.decoder.decode(Member.self, from: Data((base + "}").utf8)).avatarAt)
+        let withPhoto = try JSON.decoder.decode(Member.self, from: Data((base + #","avatar_at":"2026-12-09T08:00:00.000Z"}"#).utf8))
+        XCTAssertNotNil(withPhoto.avatarAt)
+    }
+
     func testDecodesTripsAndTripState() throws {
         let json = """
         {"id":"t1","user_id":"u1","status":"active","mode":null,"started_at":"2026-12-09T08:00:00.000Z","ended_at":null,

@@ -69,7 +69,7 @@ fun MapScreen(modifier: Modifier = Modifier) {
                         color = MaterialTheme.colorScheme.surface.copy(alpha = 0.95f), shadowElevation = 3.dp,
                     ) {
                         Row(Modifier.padding(12.dp), verticalAlignment = Alignment.CenterVertically) {
-                            Avatar(m.name, m.id, ringColor(m))
+                            Avatar(m.name, m.id, ringColor(m), avatarAt = m.avatarAt)
                             Column(Modifier.weight(1f).padding(start = 12.dp)) {
                                 Text(m.name, fontWeight = FontWeight.SemiBold, maxLines = 1)
                                 Text(s.text, color = s.color, fontSize = 13.sp, maxLines = 1)
@@ -102,7 +102,7 @@ private fun Detail(m: Member, places: List<Place>, trail: List<LatLng>, onTrail:
     Card(Modifier.padding(horizontal = 12.dp).padding(bottom = 8.dp)) {
         Column(Modifier.padding(16.dp)) {
             Row(verticalAlignment = Alignment.CenterVertically) {
-                Avatar(m.name, m.id, ringColor(m), 52.dp)
+                Avatar(m.name, m.id, ringColor(m), 52.dp, m.avatarAt)
                 Column(Modifier.weight(1f).padding(start = 12.dp)) {
                     Text(m.name, fontWeight = FontWeight.Bold, fontSize = 18.sp)
                     Text(s.text, color = s.color, fontSize = 14.sp)

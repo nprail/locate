@@ -5,6 +5,7 @@ import android.graphics.Canvas
 import android.graphics.Paint
 import android.graphics.RectF
 import androidx.compose.foundation.BorderStroke
+import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.foundation.layout.Arrangement
@@ -22,6 +23,8 @@ import androidx.compose.material3.Text
 import androidx.compose.material3.darkColorScheme
 import androidx.compose.material3.lightColorScheme
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.remember
@@ -30,7 +33,9 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.graphics.toArgb
+import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.Dp
@@ -96,10 +101,13 @@ fun statusOf(m: Member, places: List<Place>): Status {
 }
 
 @Composable
-fun Avatar(name: String, id: String, ring: Color?, size: Dp = 44.dp) {
+fun Avatar(name: String, id: String, ring: Color?, size: Dp = 44.dp, avatarAt: Instant? = null) {
+    var photo by remember(id, avatarAt) { mutableStateOf(Avatars.cached(id, avatarAt)) }
+    LaunchedEffect(id, avatarAt) { if (photo == null) photo = Avatars.load(id, avatarAt) }
     Box(Modifier.size(size).clip(CircleShape).background(memberColor(id)), contentAlignment = Alignment.Center) {
+        photo?.let { Image(it.asImageBitmap(), null, Modifier.size(size), contentScale = ContentScale.Crop) }
+            ?: Text(initials(name), color = Color.White, fontWeight = FontWeight.SemiBold, fontSize = (size.value * 0.36f).sp)
         if (ring != null) Surface(Modifier.size(size), shape = CircleShape, color = Color.Transparent, border = BorderStroke(3.dp, ring)) {}
-        Text(initials(name), color = Color.White, fontWeight = FontWeight.SemiBold, fontSize = (size.value * 0.36f).sp)
     }
 }
 
@@ -147,15 +155,23 @@ fun SharingBanner(modifier: Modifier = Modifier) {
 
 // --- bitmaps for map markers (osmdroid draws Drawables, not composables) -----------------------
 
-fun avatarBitmap(m: Member, px: Int): Bitmap {
+fun avatarBitmap(m: Member, px: Int, photo: Bitmap? = null): Bitmap {
     val bmp = Bitmap.createBitmap(px, px, Bitmap.Config.ARGB_8888)
     val c = Canvas(bmp)
     val p = Paint(Paint.ANTI_ALIAS_FLAG)
     val ring = px * 0.07f
     p.color = ringColor(m).toArgb(); c.drawCircle(px / 2f, px / 2f, px / 2f, p)
     p.color = memberColor(m.id).toArgb(); c.drawCircle(px / 2f, px / 2f, px / 2f - ring, p)
-    p.color = android.graphics.Color.WHITE; p.textAlign = Paint.Align.CENTER; p.isFakeBoldText = true; p.textSize = px * 0.36f
-    c.drawText(initials(m.name), px / 2f, px / 2f - (p.descent() + p.ascent()) / 2f, p)
+    if (photo != null) {
+        val inner = px - ring * 2
+        val clip = android.graphics.Path().apply { addCircle(px / 2f, px / 2f, inner / 2f, android.graphics.Path.Direction.CW) }
+        c.save(); c.clipPath(clip)
+        c.drawBitmap(photo, null, RectF(ring, ring, px - ring, px - ring), Paint(Paint.FILTER_BITMAP_FLAG))
+        c.restore()
+    } else {
+        p.color = android.graphics.Color.WHITE; p.textAlign = Paint.Align.CENTER; p.isFakeBoldText = true; p.textSize = px * 0.36f
+        c.drawText(initials(m.name), px / 2f, px / 2f - (p.descent() + p.ascent()) / 2f, p)
+    }
     return bmp
 }
 

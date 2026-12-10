@@ -1,6 +1,6 @@
 import { useEffect, useState, type FormEvent } from 'react'
-import { api, type Device, type Settings as HouseholdSettings } from '../api'
-import { Button, Card, ErrorText, Field, PageTitle, useAction } from '../components/ui'
+import { api, resizeAvatar, type Device, type Settings as HouseholdSettings } from '../api'
+import { Avatar, Button, Card, ErrorText, Field, PageTitle, useAction } from '../components/ui'
 import { useLive, useSession } from '../store'
 import { timeAgo } from '../util'
 
@@ -17,6 +17,7 @@ export default function Settings() {
   const profile = useAction()
   const pw = useAction()
   const pause = useAction()
+  const photo = useAction()
   const house = useAction()
   const [saved, setSaved] = useState('')
   const flash = (msg: string) => {
@@ -57,6 +58,17 @@ export default function Settings() {
       flash('Household settings saved')
     })
   }
+  const choosePhoto = (file?: File) =>
+    file &&
+    photo.run(async () => {
+      await api('PUT', '/v1/me/avatar', await resizeAvatar(file))
+      reload()
+    })
+  const removePhoto = () =>
+    photo.run(async () => {
+      await api('DELETE', '/v1/me/avatar')
+      reload()
+    })
   const setPaused = (paused: boolean) => pause.run(() => api('PUT', '/v1/me/sharing', { paused }))
   const revoke = (d: Device) =>
     confirm(`Sign out "${d.name}"?`) &&
@@ -99,6 +111,27 @@ export default function Settings() {
       <Card>
         <form onSubmit={saveProfile} className="space-y-3">
           <h2 className="font-medium">Profile</h2>
+          {user && (
+            <div className="flex items-center gap-3">
+              <Avatar id={user.id} name={user.name} at={me?.avatar_at} size={56} />
+              <label className="cursor-pointer rounded-lg border border-stone-300 px-3 py-1.5 text-sm font-medium hover:bg-stone-50">
+                {me?.avatar_at ? 'Change photo' : 'Add photo'}
+                <input
+                  type="file"
+                  accept="image/*"
+                  hidden
+                  disabled={photo.busy}
+                  onChange={(e) => (choosePhoto(e.target.files?.[0]), (e.target.value = ''))}
+                />
+              </label>
+              {me?.avatar_at && (
+                <button type="button" onClick={removePhoto} disabled={photo.busy} className="text-sm text-stone-500 hover:text-stone-800">
+                  Remove
+                </button>
+              )}
+            </div>
+          )}
+          <ErrorText>{photo.error}</ErrorText>
           <Field label="Name" name="name" defaultValue={user?.name} key={user?.name} required />
           <ErrorText>{profile.error}</ErrorText>
           <Button disabled={profile.busy}>Save</Button>

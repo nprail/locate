@@ -45,6 +45,8 @@ xcodebuild test -project HearthLocate.xcodeproj -scheme HearthLocate \
   permanently (4xx), signs out on 401, and clears while paused.
 - **Places:** Me → Places lists them for everyone; admins can add, move, resize and delete (tap the map, radius slider,
   or use current location).
+- **Profile photo:** Me tab → Add photo (system photo picker, no permission prompt). The app crops to a square and
+  shrinks it to 256 px before upload. Photos are fetched with the bearer token and cached by `avatar_at`.
 - **Trips:** tap a person on the map for their recent trips, or "All trips" for the full list. A trip shows a route map,
   distance, time and speeds. The server detects trips; the app only displays them. Someone on a trip reads "On a trip".
 - **Sharing is always visible:** a banner on the map and Me tab says sharing, paused, or why it isn't working.

@@ -25,7 +25,7 @@ export default function MemberRow({
       disabled={!onClick}
       className={`flex w-full items-center gap-3 rounded-xl p-2.5 text-left ${selected ? 'bg-hearth-100' : onClick ? 'hover:bg-stone-100' : ''}`}
     >
-      <Avatar id={m.id} name={m.name} />
+      <Avatar id={m.id} name={m.name} at={m.avatar_at} />
       <span className="min-w-0 flex-1">
         <span className="block truncate font-medium">{m.name}</span>
         <span className="flex items-center gap-1.5 text-xs text-stone-600">
