@@ -46,7 +46,10 @@ test('a red light does not end a trip, a long stop does', () => {
 })
 
 test('short hops and GPS jitter are not trips', () => {
-  const hop = [...leg(40, 0, 3, 5, 3), ...Array.from({ length: 70 }, (_, i) => sec(leg(40, 0, 3, 5, 3)[2], 10 * (i + 1)))]
+  const hop = [
+    ...leg(40, 0, 3, 5, 3),
+    ...Array.from({ length: 70 }, (_, i) => sec(leg(40, 0, 3, 5, 3)[2], 10 * (i + 1))),
+  ]
   const r = runBatch(null, null, hop)
   assert.equal(r.closed.length, 1)
   assert.equal(r.closed[0].finished, null) // ~30 m: dropped
@@ -73,7 +76,10 @@ test('silence longer than the gap ends the trip where it was last seen', () => {
 })
 
 test('batching does not change the result (uploads arrive in chunks)', () => {
-  const fixes = [...leg(40, 0, 60, 10, 10), ...Array.from({ length: 8 }, (_, i) => sec(leg(40, 0, 60, 10, 10)[59], 60 * (i + 1)))]
+  const fixes = [
+    ...leg(40, 0, 60, 10, 10),
+    ...Array.from({ length: 8 }, (_, i) => sec(leg(40, 0, 60, 10, 10)[59], 60 * (i + 1))),
+  ]
   const whole = runBatch(null, null, fixes)
   let open: Open | null = null
   let prev: Fix | null = null
@@ -85,7 +91,10 @@ test('batching does not change the result (uploads arrive in chunks)', () => {
     closed.push(...r.closed.map((c) => c.finished))
     prev = last(chunk)
   }
-  assert.deepEqual(closed, whole.closed.map((c) => c.finished))
+  assert.deepEqual(
+    closed,
+    whole.closed.map((c) => c.finished),
+  )
 })
 
 test('speed is derived from positions when the phone sends none; poor fixes are ignored', () => {
@@ -99,7 +108,15 @@ test('mode from average and peak speed; finish() enforces minimums', () => {
   assert.equal(modeOf(1000, 700_000, 2), 'walk')
   assert.equal(modeOf(4000, 700_000, 8), 'bike')
   assert.equal(modeOf(10000, 700_000, 25), 'drive')
-  const o: Open = { status: 'active', startedAt: new Date(T0), start: { lat: 0, lon: 0 }, last: leg(0, 0, 1, 1, 0)[0], distanceM: TRIP.MIN_DISTANCE_M - 1, maxSpeed: 5, still: null }
+  const o: Open = {
+    status: 'active',
+    startedAt: new Date(T0),
+    start: { lat: 0, lon: 0 },
+    last: leg(0, 0, 1, 1, 0)[0],
+    distanceM: TRIP.MIN_DISTANCE_M - 1,
+    maxSpeed: 5,
+    still: null,
+  }
   assert.equal(finish(o, leg(0, 600, 1, 1, 0)[0]), null)
 })
 
@@ -173,7 +190,10 @@ test('a trip whose phone goes quiet is closed by the idle job', async () => {
   assert.equal((await trips(`?user_id=${bob.id}`))[0].status, 'active')
   await closeIdleTrips(t.app.ctx) // not quiet long enough yet
   assert.equal((await trips(`?user_id=${bob.id}`))[0].status, 'active')
-  await t.app.ctx.db.query("UPDATE trips SET started_at = started_at - interval '20 minutes', last_ts = last_ts - interval '20 minutes' WHERE user_id = $1", [bob.id])
+  await t.app.ctx.db.query(
+    "UPDATE trips SET started_at = started_at - interval '20 minutes', last_ts = last_ts - interval '20 minutes' WHERE user_id = $1",
+    [bob.id],
+  )
   await closeIdleTrips(t.app.ctx)
   const [trip] = await trips(`?user_id=${bob.id}`)
   assert.equal(trip.status, 'done')
@@ -191,10 +211,17 @@ test('trips are kept forever unless the household sets a limit', async () => {
 
   const set = await call('PATCH', '/v1/settings', ada.token, { trip_retention_days: 30 })
   assert.equal(set.body.trip_retention_days, 30)
-  assert.equal((await call('PATCH', '/v1/settings', ada.token, { stale_minutes: 60 })).body.trip_retention_days, 30, 'untouched by other edits')
+  assert.equal(
+    (await call('PATCH', '/v1/settings', ada.token, { stale_minutes: 60 })).body.trip_retention_days,
+    30,
+    'untouched by other edits',
+  )
   assert.equal((await call('PATCH', '/v1/settings', ada.token, { trip_retention_days: 0 })).status, 400)
   await runRetention(app.ctx)
   assert.equal(await count(), 0, 'old trips deleted once a limit is set')
 
-  assert.equal((await call('PATCH', '/v1/settings', ada.token, { trip_retention_days: null })).body.trip_retention_days, null)
+  assert.equal(
+    (await call('PATCH', '/v1/settings', ada.token, { trip_retention_days: null })).body.trip_retention_days,
+    null,
+  )
 })

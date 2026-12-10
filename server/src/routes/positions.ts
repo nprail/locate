@@ -63,7 +63,10 @@ export default async function positionRoutes(app: FastifyInstance) {
       })
       .parse(req.body)
 
-    const dev = await db.query('SELECT platform, last_position_at, last_lat, last_lon, last_accuracy, last_speed FROM devices WHERE id = $1', [auth.device_id])
+    const dev = await db.query(
+      'SELECT platform, last_position_at, last_lat, last_lon, last_accuracy, last_speed FROM devices WHERE id = $1',
+      [auth.device_id],
+    )
     if (dev.rows[0].platform === 'web') throw new HttpError(403, 'forbidden', 'The web app does not share location')
     if (body.location_permission) await updateDevice(ctx, auth, { location_permission: body.location_permission })
 

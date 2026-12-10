@@ -125,7 +125,12 @@ export default function Settings() {
                 />
               </label>
               {me?.avatar_at && (
-                <button type="button" onClick={removePhoto} disabled={photo.busy} className="text-sm text-stone-500 hover:text-stone-800">
+                <button
+                  type="button"
+                  onClick={removePhoto}
+                  disabled={photo.busy}
+                  className="text-sm text-stone-500 hover:text-stone-800"
+                >
                   Remove
                 </button>
               )}

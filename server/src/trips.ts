@@ -85,7 +85,12 @@ function speedOf(prev: Fix | null, p: Fix): number {
 const trusted = (p: Fix) => (p.accuracy ?? 0) <= MAX_ACCURACY_M
 const grow = (o: Open, p: Fix, speed: number): Open => {
   const step = haversineM(o.last, p)
-  return { ...o, last: p, distanceM: o.distanceM + (step >= TRIP.STEP_MIN_M ? step : 0), maxSpeed: Math.max(o.maxSpeed, speed) }
+  return {
+    ...o,
+    last: p,
+    distanceM: o.distanceM + (step >= TRIP.STEP_MIN_M ? step : 0),
+    maxSpeed: Math.max(o.maxSpeed, speed),
+  }
 }
 
 export interface Step {
@@ -110,7 +115,15 @@ export function advance(open: Open | null, prev: Fix | null, p: Fix): Step {
   if (!open) {
     if (!moving) return { open: null, closed: null, continued: false }
     const from = prev && p.ts.getTime() - prev.ts.getTime() <= TRIP.GAP_MS ? prev : p
-    const base: Open = { status: 'candidate', startedAt: from.ts, start: from, last: from, distanceM: 0, maxSpeed: 0, still: null }
+    const base: Open = {
+      status: 'candidate',
+      startedAt: from.ts,
+      start: from,
+      last: from,
+      distanceM: 0,
+      maxSpeed: 0,
+      still: null,
+    }
     return { open: grow(base, p, speed), closed: null, continued: false }
   }
   if (open.status === 'candidate') {
@@ -159,7 +172,7 @@ export function simplify(points: Point[], toleranceM: number, maxPoints: number)
   if (points.length <= 2) return points.map((p) => [round(p.lat), round(p.lon)])
   const lat0 = points[0].lat
   const k = Math.cos((lat0 * Math.PI) / 180)
-  const xy = points.map((p) => [(p.lon * 111320 * k), p.lat * 110574])
+  const xy = points.map((p) => [p.lon * 111320 * k, p.lat * 110574])
   let tol = toleranceM
   for (;;) {
     const keep = new Uint8Array(points.length)
@@ -171,7 +184,7 @@ export function simplify(points: Point[], toleranceM: number, maxPoints: number)
       let dmax = tol
       for (let i = a + 1; i < b; i++) {
         const d = segDist(xy[i], xy[a], xy[b])
-        if (d > dmax) (dmax = d), (worst = i)
+        if (d > dmax) ((dmax = d), (worst = i))
       }
       if (worst >= 0) {
         keep[worst] = 1
@@ -226,13 +239,27 @@ function placeAt(places: { name: string; lat: number; lon: number; radius_m: num
   let bestD = Infinity
   for (const pl of places) {
     const d = haversineM(p, pl)
-    if (d <= pl.radius_m && d < bestD) (best = pl.name), (bestD = d)
+    if (d <= pl.radius_m && d < bestD) ((best = pl.name), (bestD = d))
   }
   return best
 }
 
-const COLS = ['id', 'user_id', 'status', 'started_at', 'ended_at', 'start_lat', 'start_lon', 'end_lat', 'end_lon', 'start_place',
-  'end_place', 'distance_m', 'max_speed', 'mode']
+const COLS = [
+  'id',
+  'user_id',
+  'status',
+  'started_at',
+  'ended_at',
+  'start_lat',
+  'start_lon',
+  'end_lat',
+  'end_lon',
+  'start_place',
+  'end_place',
+  'distance_m',
+  'max_speed',
+  'mode',
+]
 /** The columns publicTrip() reads, optionally table-qualified. */
 export const tripCols = (alias = '') => COLS.map((c) => (alias ? `${alias}.${c}` : c)).join(', ')
 const TRIP_COLS = tripCols()
@@ -286,8 +313,23 @@ async function persist(
       continue
     }
     const path = simplify(await trail(c, userId, f.startedAt, f.endedAt), TRIP.PATH_TOLERANCE_M, TRIP.PATH_MAX_POINTS)
-    const vals = [f.startedAt, f.endedAt, f.start.lat, f.start.lon, f.end.lat, f.end.lon, placeAt(places, f.start),
-      placeAt(places, f.end), f.distanceM, f.maxSpeed, f.mode, f.endedAt, f.end.lat, f.end.lon, JSON.stringify(path)]
+    const vals = [
+      f.startedAt,
+      f.endedAt,
+      f.start.lat,
+      f.start.lon,
+      f.end.lat,
+      f.end.lon,
+      placeAt(places, f.start),
+      placeAt(places, f.end),
+      f.distanceM,
+      f.maxSpeed,
+      f.mode,
+      f.endedAt,
+      f.end.lat,
+      f.end.lon,
+      JSON.stringify(path),
+    ]
     const { rows } = reuse
       ? await c.query(
           `UPDATE trips SET status='done', started_at=$2, ended_at=$3, start_lat=$4, start_lon=$5, end_lat=$6, end_lon=$7,
@@ -309,8 +351,20 @@ async function persist(
   if (existing && !usedExisting && !keep) await c.query('DELETE FROM trips WHERE id = $1', [existing.id])
   let onTripChanged = res.closed.some((x) => x.finished)
   if (o) {
-    const vals = [o.status, o.startedAt, o.start.lat, o.start.lon, o.distanceM, o.maxSpeed, o.last.ts, o.last.lat, o.last.lon,
-      o.still?.ts ?? null, o.still?.lat ?? null, o.still?.lon ?? null]
+    const vals = [
+      o.status,
+      o.startedAt,
+      o.start.lat,
+      o.start.lon,
+      o.distanceM,
+      o.maxSpeed,
+      o.last.ts,
+      o.last.lat,
+      o.last.lon,
+      o.still?.ts ?? null,
+      o.still?.lat ?? null,
+      o.still?.lon ?? null,
+    ]
     const startPlace = o.status === 'active' ? placeAt(places, o.start) : null
     const { rows } = keep
       ? await c.query(
@@ -341,7 +395,12 @@ async function lockOpen(c: PoolClient, userId: string): Promise<Row | null> {
   return rows[0] ?? null
 }
 
-const announce = async (ctx: Ctx, circleId: string, userId: string, r: { changed: unknown[]; onTripChanged: boolean }) => {
+const announce = async (
+  ctx: Ctx,
+  circleId: string,
+  userId: string,
+  r: { changed: unknown[]; onTripChanged: boolean },
+) => {
   for (const trip of r.changed) ctx.hub.broadcast(circleId, { type: 'trip.updated', trip })
   if (r.onTripChanged) await broadcastMember(ctx, circleId, userId)
 }
@@ -369,7 +428,11 @@ export async function closeIdleTrips(ctx: Ctx) {
       if (!existing || existing.last_ts.getTime() > Date.now() - TRIP.GAP_MS) return null
       const open = toOpen(existing)
       const finished = open.status === 'active' ? finish(open, open.still ?? open.last) : null
-      return persist(ctx, c, circle_id, user_id, existing, { open: null, closed: [{ finished, fromExisting: true }], existingAlive: false })
+      return persist(ctx, c, circle_id, user_id, existing, {
+        open: null,
+        closed: [{ finished, fromExisting: true }],
+        existingAlive: false,
+      })
     })
     if (out) await announce(ctx, circle_id, user_id, out)
   }

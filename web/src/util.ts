@@ -87,4 +87,5 @@ export function durationText(ms: number) {
 }
 
 /** "Home → School". An unnamed end of a trip is just "Away"; a trip in progress has no end yet. */
-export const tripRoute = (t: Trip) => `${t.start_place ?? 'Away'} → ${t.status === 'active' ? '…' : (t.end_place ?? 'Away')}`
+export const tripRoute = (t: Trip) =>
+  `${t.start_place ?? 'Away'} → ${t.status === 'active' ? '…' : (t.end_place ?? 'Away')}`

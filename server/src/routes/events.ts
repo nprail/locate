@@ -39,9 +39,10 @@ export default async function eventRoutes(app: FastifyInstance) {
   })
 
   app.get('/v1/settings', auth, async (req) => {
-    const { rows } = await db.query('SELECT name, retention_days, trip_retention_days, stale_minutes FROM circles WHERE id = $1', [
-      req.auth.circle_id,
-    ])
+    const { rows } = await db.query(
+      'SELECT name, retention_days, trip_retention_days, stale_minutes FROM circles WHERE id = $1',
+      [req.auth.circle_id],
+    )
     return rows[0]
   })
 
@@ -59,8 +60,14 @@ export default async function eventRoutes(app: FastifyInstance) {
       `UPDATE circles SET name = COALESCE($2,name), retention_days = COALESCE($3,retention_days),
          trip_retention_days = CASE WHEN $4 THEN $5 ELSE trip_retention_days END, stale_minutes = COALESCE($6,stale_minutes)
        WHERE id = $1 RETURNING name, retention_days, trip_retention_days, stale_minutes`,
-      [req.auth.circle_id, body.name ?? null, body.retention_days ?? null, 'trip_retention_days' in body,
-        body.trip_retention_days ?? null, body.stale_minutes ?? null],
+      [
+        req.auth.circle_id,
+        body.name ?? null,
+        body.retention_days ?? null,
+        'trip_retention_days' in body,
+        body.trip_retention_days ?? null,
+        body.stale_minutes ?? null,
+      ],
     )
     hub.broadcast(req.auth.circle_id, { type: 'settings.changed' })
     return rows[0]

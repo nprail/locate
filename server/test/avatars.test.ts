@@ -14,7 +14,12 @@ before(async () => {
 after(() => t.app.close())
 
 const put = (token: string, body: Buffer, type = 'image/jpeg') =>
-  t.app.inject({ method: 'PUT', url: '/v1/me/avatar', body, headers: { 'content-type': type, authorization: `Bearer ${token}` } })
+  t.app.inject({
+    method: 'PUT',
+    url: '/v1/me/avatar',
+    body,
+    headers: { 'content-type': type, authorization: `Bearer ${token}` },
+  })
 const get = (token: string, id: string) =>
   t.app.inject({ method: 'GET', url: `/v1/members/${id}/avatar`, headers: { authorization: `Bearer ${token}` } })
 
@@ -45,7 +50,11 @@ test('rejects things that are not small images', async () => {
   assert.equal((await put(token, Buffer.from('<svg onload=alert(1)>'), 'image/png')).statusCode, 400) // wrong bytes for the type
   assert.equal((await put(token, Buffer.concat([JPEG, Buffer.alloc(300 * 1024)]))).statusCode, 413) // too big
   assert.equal((await put(token, JPEG, 'text/plain')).statusCode, 400) // not an image type
-  assert.equal((await t.app.inject({ method: 'PUT', url: '/v1/me/avatar', body: JPEG, headers: { 'content-type': 'image/jpeg' } })).statusCode, 401)
+  assert.equal(
+    (await t.app.inject({ method: 'PUT', url: '/v1/me/avatar', body: JPEG, headers: { 'content-type': 'image/jpeg' } }))
+      .statusCode,
+    401,
+  )
   assert.equal((await t.app.inject({ method: 'GET', url: `/v1/members/${ada.id}/avatar` })).statusCode, 401)
 })
 

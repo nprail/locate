@@ -176,7 +176,8 @@ export default function MapView(props: Props) {
         div.dataset.av = key
         if (mem.avatar_at && !photo) {
           loadAvatar(mem.id, mem.avatar_at).then((u) => {
-            if (u && div.dataset.av === key) (div.style.background = `center / cover url(${u})`, (div.textContent = ''))
+            if (u && div.dataset.av === key)
+              ((div.style.background = `center / cover url(${u})`), (div.textContent = ''))
           })
         }
         div.title = mem.name

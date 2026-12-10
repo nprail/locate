@@ -144,7 +144,9 @@ export function loadAvatar(id: string, at: string | null): Promise<string | null
   if (!p) {
     const token = tokenStore.get()
     // `?v=` makes each photo its own URL, so the long-lived HTTP cache can't serve an older one.
-    p = fetch(`/v1/members/${id}/avatar?v=${encodeURIComponent(at)}`, { headers: token ? { authorization: `Bearer ${token}` } : {} })
+    p = fetch(`/v1/members/${id}/avatar?v=${encodeURIComponent(at)}`, {
+      headers: token ? { authorization: `Bearer ${token}` } : {},
+    })
       .then((r) => (r.ok ? r.blob() : null))
       .then((b) => {
         if (!b) return null
@@ -179,5 +181,7 @@ export async function resizeAvatar(file: File): Promise<Blob> {
   canvas.width = canvas.height = 256
   canvas.getContext('2d')!.drawImage(bmp, (bmp.width - side) / 2, (bmp.height - side) / 2, side, side, 0, 0, 256, 256)
   bmp.close()
-  return new Promise((ok, fail) => canvas.toBlob((b) => (b ? ok(b) : fail(new Error('Could not read that image'))), 'image/jpeg', 0.85))
+  return new Promise((ok, fail) =>
+    canvas.toBlob((b) => (b ? ok(b) : fail(new Error('Could not read that image'))), 'image/jpeg', 0.85),
+  )
 }
