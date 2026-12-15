@@ -2,7 +2,8 @@ import type { FastifyInstance } from 'fastify'
 import { z } from 'zod'
 import { newToken, requireAdmin, requireAuth, sha256 } from '../auth.js'
 import { HttpError } from '../errors.js'
-import { listMembers } from '../members.js'
+import { driveTime } from '../eta.js'
+import { getMember, listMembers } from '../members.js'
 
 const id = z.object({ id: z.string().uuid() })
 const role = z.enum(['admin', 'member', 'child'])
@@ -15,6 +16,20 @@ export default async function memberRoutes(app: FastifyInstance) {
   const admin = { preHandler: [requireAuth(db), requireAdmin] }
 
   app.get('/v1/members', auth, async (req) => listMembers(ctx, req.auth.circle_id))
+
+  // Drive time from one member (default: the caller) to another. Everyone sees everyone, so any member may ask.
+  app.get<{ Params: { id: string } }>('/v1/members/:id/eta', auth, async (req) => {
+    const { id: toId } = id.parse(req.params)
+    const q = z.object({ from: z.string().uuid().optional() }).parse(req.query)
+    const fromId = q.from ?? req.auth.user_id
+    if (fromId === toId) throw new HttpError(400, 'invalid_request', 'Pick two different people')
+    const [from, to] = await Promise.all([
+      getMember(ctx, req.auth.circle_id, fromId),
+      getMember(ctx, req.auth.circle_id, toId),
+    ])
+    if (!from.location || !to.location) throw new HttpError(404, 'no_location', 'No location for one of them yet')
+    return { from: fromId, to: toId, ...(await driveTime(ctx, req.auth.circle_id, from.location, to.location)) }
+  })
 
   // A member's profile photo. Needs the bearer token, so clients fetch it with auth and cache it by `avatar_at`.
   app.get<{ Params: { id: string } }>('/v1/members/:id/avatar', auth, async (req, reply) => {

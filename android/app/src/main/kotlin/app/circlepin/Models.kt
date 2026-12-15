@@ -65,6 +65,11 @@ data class Trip(
     val averageSpeed get() = duration.seconds.takeIf { it > 0 }?.let { distanceM / it } ?: 0.0
 }
 
+/** Drive time from you to a member. `estimate` is a straight-line guess, otherwise a real route. */
+data class Eta(val minutes: Int, val distanceM: Double, val estimate: Boolean)
+
+fun parseEta(o: JSONObject) = Eta(o.getInt("minutes"), o.getDouble("distance_m"), o.getString("method") == "estimate")
+
 /** One location fix, as uploaded (and as returned by the history endpoint). */
 data class Fix(
     val ts: Instant, val lat: Double, val lon: Double,

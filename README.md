@@ -53,6 +53,7 @@ or [docs/SYNOLOGY.md](docs/SYNOLOGY.md) for a Synology NAS.
 | Places | Circular geofences. Admins add, edit and delete them in the web, iOS and Android apps |
 | Arrive/leave | Server-side geofence engine with hysteresis; push to everyone else |
 | History | 30 days by default (configurable); trail view with scrubber |
+| Drive time | Select a person to see "~12 min drive" from you. A straight-line estimate tuned to your household's own driving by default; set `ROUTING_URL` to a self-hosted OSRM for real routes, no third party. See [docs/CONFIGURATION.md](docs/CONFIGURATION.md#drive-time) |
 | Trips | Detected on the server from the normal position fixes: start, end, distance, walk/bike/drive, start and end place, route. Kept forever by default (configurable) |
 | Profile photos | Each person can upload one (web, iOS, Android); it shows on the map, member cards and lists. Stored in Postgres, resized to 256 px by the app |
 | Units | Metric or imperial, set once for the household; the web app and both apps all follow it |

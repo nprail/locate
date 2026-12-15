@@ -1,4 +1,5 @@
 import { useState } from 'react'
+import EtaLine from '../components/EtaLine'
 import MapView from '../components/MapView'
 import MemberRow from '../components/MemberRow'
 import { useLive } from '../store'
@@ -10,14 +11,10 @@ export default function MapPage() {
   const [selected, setSelected] = useState<string | null>(null)
   const now = useNow()
   const rows = members.map((m) => (
-    <MemberRow
-      key={m.id}
-      m={m}
-      places={places}
-      now={now}
-      selected={m.id === selected}
-      onClick={() => setSelected(m.id)}
-    />
+    <div key={m.id}>
+      <MemberRow m={m} places={places} now={now} selected={m.id === selected} onClick={() => setSelected(m.id)} />
+      {m.id === selected && <EtaLine m={m} />}
+    </div>
   ))
   return (
     <div className="relative flex h-full">
@@ -34,6 +31,7 @@ export default function MapPage() {
                 selected={m.id === selected}
                 onClick={() => setSelected(m.id)}
               />
+              {m.id === selected && <EtaLine m={m} />}
             </div>
           ))}
         </div>

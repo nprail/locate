@@ -67,6 +67,7 @@ struct MemberDetailView: View {
     @State private var track: [Fix] = []
     @State private var trips: [Trip] = []
     @State private var loading = true
+    @State private var eta: Eta?
 
     private var member: Member? { model.store.member(memberId) }
 
@@ -83,6 +84,10 @@ struct MemberDetailView: View {
                             }
                             Spacer()
                             BatteryLabel(level: m.location?.battery)
+                        }
+                        if let eta {
+                            Label("\(eta.method == "estimate" ? "~" : "")\(durationText(TimeInterval(eta.minutes * 60))) drive · \(model.store.units.distance(eta.distanceM))", systemImage: "car.fill")
+                                .font(.subheadline)
                         }
                         if let p = m.locationPermission, p != "always" {
                             Label("Location permission: \(p.replacingOccurrences(of: "_", with: " "))", systemImage: "exclamationmark.triangle")
@@ -124,6 +129,11 @@ struct MemberDetailView: View {
         }
         // Refresh the short trip list when a trip starts or ends.
         .task(id: member?.tripSince) { trips = (try? await model.api?.get("/v1/trips?user_id=\(memberId)&limit=3")) ?? [] }
+        // Drive time from you; refreshed whenever either of you moves.
+        .task(id: "\(member?.location?.at.timeIntervalSince1970 ?? 0)|\(model.store.me?.location?.at.timeIntervalSince1970 ?? 0)") {
+            guard memberId != model.store.meId, member?.location != nil, model.store.me?.location != nil else { eta = nil; return }
+            eta = try? await model.api?.get("/v1/members/\(memberId)/eta")
+        }
         .task {
             let from = ISO8601DateFormatter().string(from: Date().addingTimeInterval(-86400))
             track = (try? await model.api?.get("/v1/members/\(memberId)/history?from=\(from)&limit=5000")) ?? []

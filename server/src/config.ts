@@ -15,6 +15,8 @@ export interface Config {
   /** Push relay. Unset = pushes are only logged. */
   pushRelayUrl?: string
   pushRelayKey?: string
+  /** Optional self-hosted OSRM-compatible router for drive times. Unset = a straight-line estimate. */
+  routingUrl?: string
   inviteTtlHours: number
   rateLimitMax: number // per IP per minute, whole API
   authRateLimitMax: number // per IP per minute, login/setup/join
@@ -40,6 +42,7 @@ export function loadConfig(env: NodeJS.ProcessEnv = process.env): Config {
     mapStyleUrl: env.MAP_STYLE_URL ?? 'https://tiles.openfreemap.org/styles/positron',
     pushRelayUrl: env.PUSH_RELAY_URL || undefined,
     pushRelayKey: env.PUSH_RELAY_KEY || undefined,
+    routingUrl: env.ROUTING_URL?.replace(/\/$/, '') || undefined,
     inviteTtlHours: Number(env.INVITE_TTL_HOURS ?? 168),
     rateLimitMax: Number(env.RATE_LIMIT_MAX ?? 600),
     authRateLimitMax: Number(env.AUTH_RATE_LIMIT_MAX ?? 10),

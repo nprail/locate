@@ -15,6 +15,7 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -28,6 +29,7 @@ import androidx.compose.ui.unit.sp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import kotlinx.coroutines.launch
 import org.json.JSONArray
+import org.json.JSONObject
 import org.maplibre.android.geometry.LatLng
 
 @Composable
@@ -40,6 +42,14 @@ fun MapScreen(modifier: Modifier = Modifier) {
     var flyTo by remember { mutableStateOf<FlyTo?>(null) }
     var tripsFor by remember { mutableStateOf<String?>(null) }
     val selected = members.firstOrNull { it.id == selectedId }
+    // Drive time from you; refreshed whenever either of you moves.
+    val me = members.firstOrNull { it.id == core.me?.id }
+    var eta by remember { mutableStateOf<Eta?>(null) }
+    LaunchedEffect(selectedId, selected?.location?.at, me?.location?.at) {
+        eta = null
+        if (selected == null || me == null || selected.id == me.id || selected.location == null || me.location == null) return@LaunchedEffect
+        eta = runCatching { parseEta(JSONObject(core.call("GET", "/v1/members/${selected.id}/eta"))) }.getOrNull()
+    }
 
     fun select(m: Member) {
         selectedId = m.id; trail = emptyList()
@@ -56,7 +66,7 @@ fun MapScreen(modifier: Modifier = Modifier) {
 
         Column(Modifier.align(Alignment.BottomCenter).fillMaxWidth().padding(bottom = 12.dp)) {
             if (selected != null) {
-                Detail(selected, places, trail, onTrail = { show ->
+                Detail(selected, places, trail, eta, onTrail = { show ->
                     trail = emptyList()
                     if (show) selectedId?.let { id -> trailFor(id) { trail = it } }
                 }, onTrips = { tripsFor = selected.id }, onClose = { selectedId = null; trail = emptyList() })
@@ -98,7 +108,7 @@ private fun trailFor(id: String, set: (List<LatLng>) -> Unit) {
 }
 
 @Composable
-private fun Detail(m: Member, places: List<Place>, trail: List<LatLng>, onTrail: (Boolean) -> Unit, onTrips: () -> Unit, onClose: () -> Unit) {
+private fun Detail(m: Member, places: List<Place>, trail: List<LatLng>, eta: Eta?, onTrail: (Boolean) -> Unit, onTrips: () -> Unit, onClose: () -> Unit) {
     val units = rememberUnits()
     val s = statusOf(m, places, units)
     Card(Modifier.padding(horizontal = 12.dp).padding(bottom = 8.dp)) {
@@ -111,6 +121,12 @@ private fun Detail(m: Member, places: List<Place>, trail: List<LatLng>, onTrail:
                 }
                 androidx.compose.material3.TextButton(onTrips) { Text("Trips") }
                 androidx.compose.material3.TextButton(onClose) { Text("Close") }
+            }
+            eta?.let {
+                Text(
+                    "${if (it.estimate) "~" else ""}${durationText(java.time.Duration.ofMinutes(it.minutes.toLong()))} drive  ·  ${units.distance(it.distanceM)}",
+                    Modifier.padding(top = 8.dp), fontSize = 14.sp, fontWeight = FontWeight.Medium,
+                )
             }
             m.location?.let {
                 Text(

@@ -1,5 +1,7 @@
 import { DEFAULT_PARAMS } from '../src/fixfilter.js'
 import assert from 'node:assert/strict'
+import { createServer } from 'node:http'
+import type { AddressInfo } from 'node:net'
 import { after, before, test } from 'node:test'
 import { hashPassword, passwordNeedsRehash, verifyPassword } from '../src/auth.js'
 import { runRetention, runStaleCheck } from '../src/jobs.js'
@@ -218,6 +220,39 @@ test('after a restart the anchor is rebuilt and unconfirmed held fixes are dropp
   )
   await again.close()
   app.ctx.config.fixFilter = { ...DEFAULT_PARAMS, maxSpeed: 1e9 }
+})
+
+test('drive time: an estimate by default, the router when ROUTING_URL is set', async () => {
+  const { call, post, fix, app } = t
+  const gus = await t.addUser(admin.token, 'gus')
+  const hal = await t.addUser(admin.token, 'hal')
+  const gusId = (await member('gus')).id
+  const halId = (await member('hal')).id
+  assert.equal((await call('GET', `/v1/members/${halId}/eta?from=${gusId}`, admin.token)).status, 404) // no fixes yet
+  await post(gus.token, [fix(45, 10)])
+  await post(hal.token, [fix(45.09, 10)]) // ~10 km north
+  const eta = (await call('GET', `/v1/members/${halId}/eta?from=${gusId}`, admin.token)).body
+  assert.deepEqual([eta.method, eta.from, eta.to], ['estimate', gusId, halId])
+  assert.ok(eta.minutes >= 8 && eta.minutes <= 20, `got ${eta.minutes}`)
+  assert.equal((await call('GET', `/v1/members/${gusId}/eta?from=${gusId}`, admin.token)).status, 400)
+
+  // a stub OSRM
+  const seen: string[] = []
+  const router = createServer((req, res) => {
+    seen.push(req.url ?? '')
+    res.setHeader('content-type', 'application/json')
+    res.end(JSON.stringify({ code: 'Ok', routes: [{ duration: 1260, distance: 15000 }] }))
+  })
+  await new Promise<void>((ok) => router.listen(0, '127.0.0.1', ok))
+  app.ctx.config.routingUrl = `http://127.0.0.1:${(router.address() as AddressInfo).port}`
+  const routed = (await call('GET', `/v1/members/${halId}/eta?from=${gusId}`, gus.token)).body
+  assert.deepEqual([routed.method, routed.minutes, routed.distance_m], ['route', 21, 15000])
+  assert.match(seen[0], /^\/route\/v1\/driving\/10,45;10,45\.09\?/) // lon,lat;lon,lat
+
+  // router down: back to the estimate
+  await new Promise((ok) => router.close(ok))
+  assert.equal((await call('GET', `/v1/members/${halId}/eta?from=${gusId}`, gus.token)).body.method, 'estimate')
+  app.ctx.config.routingUrl = undefined
 })
 
 test('creating a place records who is inside silently', async () => {

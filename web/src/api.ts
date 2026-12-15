@@ -44,6 +44,14 @@ export interface Settings {
   stale_minutes: number
   units: Units // how distances and speeds are shown; the API itself is always metres and m/s
 }
+/** Drive time between two members (`method: 'estimate'` is a straight-line guess, `'route'` a real route). */
+export interface Eta {
+  from: string
+  to: string
+  minutes: number
+  distance_m: number
+  method: 'route' | 'estimate'
+}
 export type TripMode = 'walk' | 'bike' | 'drive'
 export interface Trip {
   id: string

@@ -57,6 +57,19 @@ are being held.
 
 Request bodies are capped at 64 KB, or 1 MB for position uploads. These caps are fixed.
 
+### Drive time
+
+Apps show "~12 min drive" from you to the person you select. With nothing configured the server estimates it: straight-line
+distance x 1.3 for roads, divided by your household's own average speed on recent drives (typical speeds until there are 5).
+
+| Variable | Default | Meaning |
+|---|---|---|
+| `ROUTING_URL` | unset | Base URL of a self-hosted [OSRM](https://project-osrm.org)-compatible router, for example `http://osrm:5000`. The server asks it for the real route (`/route/v1/driving/lon,lat;lon,lat`) and falls back to the estimate if it is down or slow (3 s). No data leaves your network. |
+
+To run OSRM next to CirclePin, download an OpenStreetMap extract of your region from [Geofabrik](https://download.geofabrik.de),
+prepare it once with `osrm-extract`, `osrm-partition` and `osrm-customize` (MLD algorithm), then run `osrm-routed --algorithm mld`
+(the `ghcr.io/project-osrm/osrm-backend` image has all of them). A US state needs a few GB of RAM. Typical speeds only: there is no live traffic.
+
 ### Map
 
 | Variable | Default | Meaning |

@@ -9,7 +9,7 @@ extension Trip {
     var duration: TimeInterval { (endedAt ?? Date()).timeIntervalSince(startedAt) }
 }
 
-private func durationText(_ seconds: TimeInterval) -> String {
+func durationText(_ seconds: TimeInterval) -> String {
     Duration.seconds(max(60, seconds)).formatted(.units(allowed: [.hours, .minutes], width: .abbreviated))
 }
 

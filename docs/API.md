@@ -69,6 +69,7 @@ and call the accept endpoint themselves.
 | `GET /v1/members` | All members with current state |
 | `GET /v1/members/{id}/avatar` | A member's profile photo (`404` if none). Needs the bearer token, so fetch it with auth rather than as an `<img src>`; the response is immutable, so cache by `avatar_at` |
 | `GET /v1/members/{id}/history?from&to&limit` | Positions, oldest first. Defaults: last 24 h, limit 5000 (max 20000) |
+| `GET /v1/members/{id}/eta?from` | Drive time to `{id}` from `from` (a member id, default: you): `{from, to, minutes, distance_m, method}`. `method` is `route` (a self-hosted router answered) or `estimate` (straight line x 1.3, at the household's average drive speed). `404 no_location` until both have a fix. |
 | `GET /v1/places` | Places |
 | `GET /v1/events?limit&before&user_id` | Timeline, newest first. Page with `before=<last ts>`. |
 | `GET /v1/events/{id}` | One event (what a push notification points at) |

@@ -117,3 +117,8 @@ export function durationText(ms: number) {
 /** "Home → School". An unnamed end of a trip is just "Away"; a trip in progress has no end yet. */
 export const tripRoute = (t: Trip) =>
   `${t.start_place ?? 'Away'} → ${t.status === 'active' ? '…' : (t.end_place ?? 'Away')}`
+
+/** "12 min", "1 h 5 min". */
+export function formatMinutes(min: number) {
+  return min < 60 ? `${min} min` : `${Math.floor(min / 60)} h${min % 60 ? ` ${min % 60} min` : ''}`
+}

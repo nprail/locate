@@ -85,6 +85,9 @@ struct Trip: Codable, Identifiable, Hashable {
     var isActive: Bool { status == "active" }
 }
 
+/// GET /v1/members/{id}/eta: drive time from you to them. `estimate` is a straight-line guess; `route` a real route.
+struct Eta: Decodable { var minutes: Int; var distanceM: Double; var method: String }
+
 /// GET /v1/trips/{id} adds the simplified path, as [lat, lon] pairs.
 struct TripPath: Decodable { var path: [[Double]] }
 struct AppConfig: Codable { var needsSetup: Bool }
