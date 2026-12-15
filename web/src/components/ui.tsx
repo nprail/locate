@@ -19,7 +19,7 @@ export function Button({
   variant?: 'primary' | 'secondary' | 'danger' | 'ghost' | 'danger-ghost'
 }) {
   const styles = {
-    primary: 'bg-hearth-700 text-white hover:bg-hearth-800',
+    primary: 'bg-brand-700 text-white hover:bg-brand-800',
     secondary: 'bg-white text-stone-800 ring-1 ring-stone-300 hover:bg-stone-100',
     danger: 'bg-white text-red-700 ring-1 ring-red-300 hover:bg-red-50',
     ghost: 'text-stone-600 hover:bg-stone-200/60',
@@ -49,7 +49,7 @@ const inputSizes = {
 type InputSize = keyof typeof inputSizes
 const inputClass = (size: InputSize, className?: string) =>
   cx(
-    'rounded-lg border border-stone-300 bg-white outline-none focus:border-hearth-600 focus:ring-2 focus:ring-hearth-100',
+    'rounded-lg border border-stone-300 bg-white outline-none focus:border-brand-600 focus:ring-2 focus:ring-brand-100',
     inputSizes[size],
     className,
   )

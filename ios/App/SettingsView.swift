@@ -68,7 +68,7 @@ struct SettingsView: View {
                     await setPhoto(jpeg)
                 }
             }
-            .confirmationDialog("Sign out of Hearth Locate?", isPresented: $confirmSignOut, titleVisibility: .visible) {
+            .confirmationDialog("Sign out of CirclePin?", isPresented: $confirmSignOut, titleVisibility: .visible) {
                 Button("Sign out", role: .destructive) { model.signOut() }
             } message: { Text("This phone will stop sharing your location.") }
         }

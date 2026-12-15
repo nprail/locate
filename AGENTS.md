@@ -1,11 +1,11 @@
 # Instructions for agents
 
-Hearth Locate is a self-hosted family location sharing app. Read [README.md](README.md) for the overview and
+CirclePin is a self-hosted family location sharing app. Read [README.md](README.md) for the overview and
 [SPEC.md](SPEC.md) for what the MVP must do.
 
 ## The rule: ship features on every client at once
 
-Hearth has **three clients of one API**: the web app (`web/`), iOS (`ios/`) and Android (`android/`).
+CirclePin has **three clients of one API**: the web app (`web/`), iOS (`ios/`) and Android (`android/`).
 **A feature change is not done until it works on all three.** When you add or change user-facing behaviour
 (a screen, a setting, an alert, an API field the UI shows), make the change in iOS, Android and web in the same piece
 of work, and keep them behaviourally the same: same flows, same wording, same permission rules (for example, only
@@ -52,7 +52,7 @@ npm run build                 # server, web, relay
 npm run docs:dev               # docs site (docmd) with live reload; docs:build writes site/
 npm run format                # Prettier: single quotes, no semicolons (format:check to verify)
 
-cd ios && xcodebuild -project HearthLocate.xcodeproj -scheme HearthLocate \
+cd ios && xcodebuild -project CirclePin.xcodeproj -scheme CirclePin \
   -destination 'platform=iOS Simulator,name=iPhone 18 Pro' test
 cd android && ./gradlew :app:testDebugUnitTest :app:assembleDebug     # needs JDK 17
 ```

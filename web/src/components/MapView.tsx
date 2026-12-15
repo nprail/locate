@@ -75,13 +75,13 @@ export default function MapView(props: Props) {
         id: 'places-fill',
         type: 'fill',
         source: 'places',
-        paint: { 'fill-color': '#d97706', 'fill-opacity': 0.12 },
+        paint: { 'fill-color': '#2a7f79', 'fill-opacity': 0.14 },
       })
       m.addLayer({
         id: 'places-line',
         type: 'line',
         source: 'places',
-        paint: { 'line-color': '#b45309', 'line-width': 1.5 },
+        paint: { 'line-color': '#1f5f5b', 'line-width': 1.5 },
       })
       m.addLayer({
         id: 'trail',
@@ -145,7 +145,7 @@ export default function MapView(props: Props) {
         if (!mk) {
           const div = document.createElement('div')
           div.className =
-            'pointer-events-none rounded bg-white/90 px-1.5 py-0.5 text-xs font-medium text-hearth-800 shadow'
+            'pointer-events-none rounded bg-white/90 px-1.5 py-0.5 text-xs font-medium text-brand-800 shadow'
           mk = new maplibregl.Marker({ element: div, anchor: 'top', offset: [0, 14] })
             .setLngLat([p.lon, p.lat])
             .addTo(m)

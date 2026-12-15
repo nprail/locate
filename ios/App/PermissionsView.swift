@@ -14,7 +14,7 @@ struct PermissionsView: View {
         NavigationStack {
             Form {
                 Section {
-                    Text("To keep your family up to date, Hearth Locate needs your location even when the app is closed. Your location goes only to your own server, and you can pause sharing at any time.")
+                    Text("To keep your family up to date, CirclePin needs your location even when the app is closed. Your location goes only to your own server, and you can pause sharing at any time.")
                 }
 
                 Section("1. Location") {
@@ -28,7 +28,7 @@ struct PermissionsView: View {
                     case .authorizedAlways:
                         Label("Always allowed", systemImage: "checkmark.circle.fill").foregroundStyle(.green)
                     default:
-                        Text("Location is turned off for Hearth Locate.").foregroundStyle(.red)
+                        Text("Location is turned off for CirclePin.").foregroundStyle(.red)
                         Button("Open Settings") { openSettings() }
                     }
                 }

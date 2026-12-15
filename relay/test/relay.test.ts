@@ -88,7 +88,7 @@ const n = (provider: string, target: string, extra = {}) => ({
   provider,
   target,
   event_id: '11111111-2222-3333-4444-555555555555',
-  title: 'Hearth Locate',
+  title: 'CirclePin',
   body: 'New activity',
   ...extra,
 })
@@ -130,7 +130,7 @@ describe('APNs', () => {
     assert.equal(s.headers['apns-push-type'], 'alert')
     assert.match(String(s.headers.authorization), /^bearer [\w-]+\.[\w-]+\.[\w-]+$/)
     assert.deepEqual(s.body, {
-      aps: { alert: { title: 'Hearth Locate', body: 'New activity' }, 'mutable-content': 1, sound: 'default' },
+      aps: { alert: { title: 'CirclePin', body: 'New activity' }, 'mutable-content': 1, sound: 'default' },
       event_id: '11111111-2222-3333-4444-555555555555',
     })
   })
@@ -153,7 +153,7 @@ describe('FCM', () => {
     assert.equal(FCM_SEEN[0].auth, 'Bearer ya29.test')
     assert.deepEqual(FCM_SEEN[0].msg, {
       token,
-      data: { event_id: '11111111-2222-3333-4444-555555555555', title: 'Hearth Locate', body: 'New activity' },
+      data: { event_id: '11111111-2222-3333-4444-555555555555', title: 'CirclePin', body: 'New activity' },
       android: { priority: 'HIGH' },
     })
     await push([n('fcm', token)])
@@ -178,7 +178,7 @@ test('a provider that is not configured counts as failed, not invalid', async ()
   bare.close()
 })
 
-test("the Hearth server's own RelayPushProvider works against it, and learns which tokens are dead", async () => {
+test("the CirclePin server's own RelayPushProvider works against it, and learns which tokens are dead", async () => {
   const provider = new RelayPushProvider(base, 'secret-two', { warn: () => assert.fail('relay call failed') })
   const invalid = await provider.send([
     { provider: 'apns', target: GOOD, event_id: 'e1' },

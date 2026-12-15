@@ -1,5 +1,5 @@
 import XCTest
-@testable import HearthLocate
+@testable import CirclePin
 
 final class ModelsTests: XCTestCase {
     func testDecodesMemberFromServerJSON() throws {

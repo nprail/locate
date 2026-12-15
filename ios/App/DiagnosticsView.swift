@@ -28,9 +28,9 @@ struct DiagnosticsView: View {
             Section("Location") {
                 switch loc.authorization {
                 case .authorizedAlways: row("Permission", "Always", .ok)
-                case .authorizedWhenInUse: row("Permission", "While using", .warn, hint: "Sharing stops when the app is closed. Choose “Always” in Settings → Hearth Locate → Location.")
+                case .authorizedWhenInUse: row("Permission", "While using", .warn, hint: "Sharing stops when the app is closed. Choose “Always” in Settings → CirclePin → Location.")
                 case .notDetermined: row("Permission", "Not asked yet", .warn, hint: "Open Fix location permission on the previous screen.")
-                default: row("Permission", "Denied", .bad, hint: "Enable location for Hearth Locate in the Settings app.")
+                default: row("Permission", "Denied", .bad, hint: "Enable location for CirclePin in the Settings app.")
                 }
                 row("Precise location", loc.accuracyAuthorization == .fullAccuracy ? "On" : "Off", loc.accuracyAuthorization == .fullAccuracy ? .ok : .bad,
                     hint: "Approximate location is too coarse for places. Turn on Precise Location in Settings.")

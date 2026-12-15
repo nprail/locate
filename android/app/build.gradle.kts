@@ -5,39 +5,39 @@ plugins {
 }
 
 android {
-    namespace = "app.hearthlocate"
+    namespace = "app.circlepin"
     compileSdk = 36
 
     defaultConfig {
-        applicationId = "app.hearthlocate"
+        applicationId = "app.circlepin"
         minSdk = 26
         targetSdk = 35
         // CI sets these from the release tag and run number; local builds use the defaults.
-        versionCode = System.getenv("HEARTH_VERSION_CODE")?.toIntOrNull() ?: 1
-        versionName = System.getenv("HEARTH_VERSION_NAME") ?: "0.1.0"
+        versionCode = System.getenv("CIRCLEPIN_VERSION_CODE")?.toIntOrNull() ?: 1
+        versionName = System.getenv("CIRCLEPIN_VERSION_NAME") ?: "0.1.0"
     }
 
     // Push (FCM). Supplied by the environment like signing, so no Firebase project is baked into the repo. Leave
     // them unset and the app builds without push, using its live connection for alerts. See android/README.md.
     defaultConfig {
         for ((field, env) in listOf(
-            "FIREBASE_PROJECT_ID" to "HEARTH_FIREBASE_PROJECT_ID",
-            "FIREBASE_APP_ID" to "HEARTH_FIREBASE_APP_ID",
-            "FIREBASE_API_KEY" to "HEARTH_FIREBASE_API_KEY",
-            "FIREBASE_SENDER_ID" to "HEARTH_FIREBASE_SENDER_ID",
+            "FIREBASE_PROJECT_ID" to "CIRCLEPIN_FIREBASE_PROJECT_ID",
+            "FIREBASE_APP_ID" to "CIRCLEPIN_FIREBASE_APP_ID",
+            "FIREBASE_API_KEY" to "CIRCLEPIN_FIREBASE_API_KEY",
+            "FIREBASE_SENDER_ID" to "CIRCLEPIN_FIREBASE_SENDER_ID",
         )) buildConfigField("String", field, "\"${System.getenv(env) ?: ""}\"")
     }
 
     // Release signing comes from the environment, so no key or password lives in the repo. Without it,
     // assembleRelease still works but produces an unsigned APK. See android/README.md.
-    val keystore = System.getenv("HEARTH_KEYSTORE")
+    val keystore = System.getenv("CIRCLEPIN_KEYSTORE")
     signingConfigs {
         if (keystore != null) {
             create("release") {
                 storeFile = file(keystore)
-                storePassword = System.getenv("HEARTH_KEYSTORE_PASSWORD")
-                keyAlias = System.getenv("HEARTH_KEY_ALIAS")
-                keyPassword = System.getenv("HEARTH_KEY_PASSWORD")
+                storePassword = System.getenv("CIRCLEPIN_KEYSTORE_PASSWORD")
+                keyAlias = System.getenv("CIRCLEPIN_KEY_ALIAS")
+                keyPassword = System.getenv("CIRCLEPIN_KEY_PASSWORD")
             }
         }
     }

@@ -286,7 +286,7 @@ export const publicTrip = (r: Record<string, any>) => ({
 async function trail(c: PoolClient, userId: string, from: Date, to: Date): Promise<Point[]> {
   const { rows } = await c.query(
     `SELECT p.lat, p.lon FROM positions p JOIN devices d ON d.id = p.device_id
-     WHERE d.user_id = $1 AND p.ts BETWEEN $2 AND $3 AND COALESCE(p.accuracy, 0) <= $4 ORDER BY p.ts`,
+     WHERE d.user_id = $1 AND p.status = 'accepted' AND p.ts BETWEEN $2 AND $3 AND COALESCE(p.accuracy, 0) <= $4 ORDER BY p.ts`,
     [userId, from, to, MAX_ACCURACY_M],
   )
   return rows

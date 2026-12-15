@@ -25,5 +25,5 @@ jobs:
       # Builds for the simulator without signing, so no Apple account or certificates are needed.
       # Unit tests are not run here: they need a named simulator, which varies by runner image.
       - run: >-
-          xcodebuild build -project HearthLocate.xcodeproj -scheme HearthLocate
+          xcodebuild build -project CirclePin.xcodeproj -scheme CirclePin
           -destination 'generic/platform=iOS Simulator' CODE_SIGNING_ALLOWED=NO

@@ -1,4 +1,4 @@
-# The push relay only. Build from the repo root:  docker build -f relay/Dockerfile -t hearth-relay .
+# The push relay only. Build from the repo root:  docker build -f relay/Dockerfile -t circlepin-relay .
 FROM node:24-alpine AS build
 WORKDIR /app
 COPY package.json package-lock.json ./

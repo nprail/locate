@@ -1,4 +1,4 @@
-/** One notification as sent by a Hearth server (see docs/PUSH.md). */
+/** One notification as sent by a CirclePin server (see docs/PUSH.md). */
 export interface Notification {
   provider: 'apns' | 'fcm'
   target: string

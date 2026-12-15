@@ -17,7 +17,7 @@ final class NotificationService: UNNotificationServiceExtension {
             let api = APIClient(baseURL: creds.server, token: creds.token)
             if let event: EventItem = try? await api.get("/v1/events/\(eventId)"),
                let members: [Member] = try? await api.get("/v1/members") {
-                best.title = "Hearth Locate"
+                best.title = "CirclePin"
                 best.body = describe(event, name: members.first { $0.id == event.userId }?.name ?? "Someone")
             }
             contentHandler(best)

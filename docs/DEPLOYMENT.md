@@ -82,7 +82,7 @@ Without push, the apps still get live updates while they are running. For alerts
       APNS_KEY_FILE: /run/apns.p8
       APNS_KEY_ID: XXXXXXXXXX
       APNS_TEAM_ID: XXXXXXXXXX
-      APNS_TOPIC: app.hearthlocate.HearthLocate
+      APNS_TOPIC: app.circlepin.CirclePin
     volumes:
       - ./AuthKey_XXXXXXXXXX.p8:/run/apns.p8:ro
 ```

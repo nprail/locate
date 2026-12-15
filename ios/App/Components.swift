@@ -1,12 +1,12 @@
 import SwiftUI
 
 extension Color {
-    /// The brand colour. Dark amber (#b45309) on light backgrounds is unreadable on dark ones, so dark mode
-    /// uses a lighter amber (#f59e0b), matching the Android dark theme.
-    static let hearth = Color(uiColor: UIColor { traits in
+    /// The brand colour. Dark teal (#1f5f5b) on light backgrounds is unreadable on dark ones, so dark mode
+    /// uses a lighter teal (#2dd4bf), matching the Android dark theme.
+    static let brand = Color(uiColor: UIColor { traits in
         traits.userInterfaceStyle == .dark
-            ? UIColor(red: 0.961, green: 0.620, blue: 0.043, alpha: 1)
-            : UIColor(red: 0.706, green: 0.325, blue: 0.035, alpha: 1)
+            ? UIColor(red: 0.176, green: 0.831, blue: 0.749, alpha: 1)
+            : UIColor(red: 0.122, green: 0.373, blue: 0.357, alpha: 1)
     })
 }
 

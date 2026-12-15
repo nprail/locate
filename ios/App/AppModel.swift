@@ -43,7 +43,7 @@ final class AppModel {
 
     // MARK: Sign in / out
 
-    /// Normalise what the user typed ("home.example.com") and make sure it's a Hearth server.
+    /// Normalise what the user typed ("home.example.com") and make sure it's a CirclePin server.
     func checkServer(_ text: String) async throws -> (URL, AppConfig) {
         var s = text.trimmingCharacters(in: .whitespacesAndNewlines)
         if !s.contains("://") { s = "https://" + s }
@@ -52,7 +52,7 @@ final class AppModel {
             let config: AppConfig = try await APIClient(baseURL: url).get("/v1/config")
             return (url, config)
         } catch is DecodingError {
-            throw APIError(status: 0, code: "not_hearth", message: "That server doesn't look like Hearth Locate.")
+            throw APIError(status: 0, code: "not_circlepin", message: "That server doesn't look like CirclePin.")
         }
     }
 

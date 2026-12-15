@@ -27,7 +27,7 @@ Content-Type: application/json
     { "provider": "apns" | "fcm",
       "target":   "<device push token>",
       "event_id": "<opaque uuid>",
-      "title":    "Hearth Locate",          // generic fallback text
+      "title":    "CirclePin",          // generic fallback text
       "body":     "New activity" } ] }
 ```
 

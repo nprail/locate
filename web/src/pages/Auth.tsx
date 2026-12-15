@@ -52,7 +52,7 @@ export function Setup() {
     run(async () => signIn(await api<Session>('POST', '/v1/setup', { ...f, device: webDevice })))
   }
   return (
-    <Shell title="Welcome to Hearth Locate" subtitle="Create your household and the first admin account.">
+    <Shell title="Welcome to CirclePin" subtitle="Create your household and the first admin account.">
       <form onSubmit={submit} className="space-y-4">
         <Field label="Household name" name="household_name" required defaultValue="Home" />
         <AccountFields />
@@ -106,7 +106,7 @@ export function Join() {
   if (invite === 'invalid')
     return (
       <Shell title="Invite not valid" subtitle="This link was already used or has expired.">
-        <Link to="/login" className="block text-center text-sm text-hearth-700 underline">
+        <Link to="/login" className="block text-center text-sm text-brand-700 underline">
           Go to sign in
         </Link>
       </Shell>
@@ -121,7 +121,7 @@ export function Join() {
   return (
     <Shell
       title={`Join ${invite.household_name}`}
-      subtitle={`You're invited as ${invite.role === 'child' ? 'a child member' : `a${invite.role === 'admin' ? 'n' : ''} ${invite.role}`}. To share your location, also install the Hearth Locate app on your phone and sign in with this account.`}
+      subtitle={`You're invited as ${invite.role === 'child' ? 'a child member' : `a${invite.role === 'admin' ? 'n' : ''} ${invite.role}`}. To share your location, also install the CirclePin app on your phone and sign in with this account.`}
     >
       <form onSubmit={submit} className="space-y-4">
         <AccountFields />

@@ -1,6 +1,6 @@
 openapi: 3.0.3
 info:
-  title: Hearth Locate API
+  title: CirclePin API
   version: 0.1.0
   description: >
     Self-hosted family location sharing. Prose guide and WebSocket protocol: docs/API.md.
@@ -358,7 +358,9 @@ paths:
               schema:
                 type: object
                 properties:
-                  accepted: { type: integer }
+                  accepted: { type: integer, description: Fixes of this batch that went live (including earlier held ones just confirmed) }
+                  held: { type: integer, description: Fixes waiting for confirmation, not shown yet }
+                  rejected: { type: integer, description: Fixes dropped as invalid, too vague, out of order or outliers }
                   paused: { type: boolean, description: If true, stop uploading }
         "403": { $ref: "#/components/responses/Error" }
   /v1/members:

@@ -1,4 +1,4 @@
-# Hearth Locate
+# CirclePin
 
 Private, self-hosted family location sharing. A Life360 alternative you run yourself:
 live map, places with arrive/leave alerts, location history, trips, and stale-sharing alerts.
@@ -74,7 +74,7 @@ is required; set `PUBLIC_URL` too when you run behind a proxy. Every option, wit
 Needs Node 24.7+ (password hashing uses the built-in argon2) and Postgres. `.tool-versions` pins Node for asdf.
 
 ```bash
-docker run -d --name hearth-pg -e POSTGRES_USER=hearth -e POSTGRES_PASSWORD=hearth \
+docker run -d --name circlepin-pg -e POSTGRES_USER=hearth -e POSTGRES_PASSWORD=hearth \
   -e POSTGRES_DB=hearth -p 54329:5432 postgres:16-alpine
 npm install
 cp server/.env.example server/.env

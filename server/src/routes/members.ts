@@ -75,7 +75,7 @@ export default async function memberRoutes(app: FastifyInstance) {
     const { rows } = await db.query(
       `SELECT p.ts, p.lat, p.lon, p.accuracy, p.speed, p.battery
        FROM positions p JOIN devices d ON d.id = p.device_id JOIN memberships m ON m.user_id = d.user_id
-       WHERE d.user_id = $1 AND m.circle_id = $2 AND p.ts BETWEEN $3 AND $4
+       WHERE d.user_id = $1 AND m.circle_id = $2 AND p.status = 'accepted' AND p.ts BETWEEN $3 AND $4
        ORDER BY p.ts LIMIT $5`,
       [userId, req.auth.circle_id, q.from, q.to, q.limit],
     )

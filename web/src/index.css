@@ -3,11 +3,11 @@
 
 @theme {
   --font-sans: ui-sans-serif, system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
-  --color-hearth-50: #fffbeb;
-  --color-hearth-100: #fef3c7;
-  --color-hearth-600: #d97706;
-  --color-hearth-700: #b45309;
-  --color-hearth-800: #92400e;
+  --color-brand-50: #f0fdfa;
+  --color-brand-100: #ccfbf1;
+  --color-brand-600: #2a7f79;
+  --color-brand-700: #1f5f5b;
+  --color-brand-800: #164a47;
 }
 
 html,
@@ -32,7 +32,7 @@ body {
     cursor: pointer;
   }
   :focus-visible {
-    outline: 2px solid var(--color-hearth-600);
+    outline: 2px solid var(--color-brand-600);
     outline-offset: 2px;
   }
 }

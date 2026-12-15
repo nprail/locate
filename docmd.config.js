@@ -5,7 +5,7 @@ const repo = process.env.GITHUB_REPOSITORY // "owner/name" in CI
 const [owner, name] = repo ? repo.split('/') : []
 
 module.exports = {
-  title: 'Hearth Locate',
+  title: 'CirclePin',
   url: process.env.DOCS_URL ?? (repo ? `https://${owner}.github.io/${name}` : undefined),
   base: process.env.DOCS_BASE ?? (repo ? `/${name}/` : '/'),
   src: 'docs-build',
@@ -34,6 +34,7 @@ module.exports = {
       collapsible: false,
       children: [
         { title: 'API', path: '/api/' },
+        { title: 'Location fix filter', path: '/fix-filter/' },
         { title: 'Push notifications', path: '/push/' },
         { title: 'Push relay', path: '/relay/' },
       ],

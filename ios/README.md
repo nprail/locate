@@ -1,6 +1,6 @@
-# Hearth Locate for iOS
+# CirclePin for iOS
 
-SwiftUI app (iOS 17+) that shares this phone's location with your Hearth server and shows the family map.
+SwiftUI app (iOS 17+) that shares this phone's location with your CirclePin server and shows the family map.
 No third-party dependencies. MapKit for maps.
 
 <p>
@@ -12,12 +12,12 @@ No third-party dependencies. MapKit for maps.
 
 ## Build and run
 
-Open `ios/HearthLocate.xcodeproj` in Xcode 16 or newer. It's a plain Xcode project: source folders
+Open `ios/CirclePin.xcodeproj` in Xcode 16 or newer. It's a plain Xcode project: source folders
 (`App`, `Shared`, `NotificationService`, `Tests`) are folder-synced, so new Swift files you add on disk or in Xcode
 are picked up automatically.
 
 ```bash
-open ios/HearthLocate.xcodeproj
+open ios/CirclePin.xcodeproj
 ```
 
 **Simulator:** pick an iPhone simulator and Run. No signing needed. In the app enter your server
@@ -26,10 +26,10 @@ Set a fake position with Simulator → Features → Location, or `xcrun simctl l
 
 **Device:** pick your team under Signing & Capabilities for both the app and `NotificationService` targets, and Run. Real servers need
 HTTPS (see [docs/DEPLOYMENT.md](../docs/DEPLOYMENT.md)). Change the bundle IDs
-(`app.hearthlocate.HearthLocate`, `…NotificationService`) and the keychain group if you fork.
+(`app.circlepin.CirclePin`, `…NotificationService`) and the keychain group if you fork.
 
 ```bash
-xcodebuild test -project HearthLocate.xcodeproj -scheme HearthLocate \
+xcodebuild test -project CirclePin.xcodeproj -scheme CirclePin \
   -destination 'platform=iOS Simulator,name=iPhone 18 Pro' CODE_SIGNING_ALLOWED=NO
 ```
 

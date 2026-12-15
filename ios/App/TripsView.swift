@@ -18,7 +18,7 @@ struct TripRow: View {
     let trip: Trip
     var body: some View {
         HStack(spacing: 12) {
-            Image(systemName: trip.modeIcon).foregroundStyle(Color.hearth).frame(width: 24)
+            Image(systemName: trip.modeIcon).foregroundStyle(Color.brand).frame(width: 24)
             VStack(alignment: .leading, spacing: 2) {
                 Text(trip.title).font(.subheadline)
                 Text("\(trip.modeName) · \(trip.startedAt.formatted(date: .omitted, time: .shortened))\(trip.isActive ? "" : " · " + durationText(trip.duration))")
@@ -87,7 +87,7 @@ struct TripDetailView: View {
         List {
             Section {
                 Map {
-                    if path.count > 1 { MapPolyline(coordinates: path).stroke(Color.hearth, lineWidth: 5) }
+                    if path.count > 1 { MapPolyline(coordinates: path).stroke(Color.brand, lineWidth: 5) }
                     Marker("Start", coordinate: start).tint(.green)
                     if let end { Marker("End", coordinate: end).tint(.red) }
                 }

@@ -1,8 +1,13 @@
 <vector xmlns:android="http://schemas.android.com/apk/res/android"
     android:width="108dp" android:height="108dp" android:viewportWidth="108" android:viewportHeight="108">
-    <!-- A house with a location-pin dot -->
-    <path android:fillColor="#FFFFFF"
-        android:pathData="M54,28 L82,52 L74,52 L74,80 L34,80 L34,52 L26,52 Z" />
-    <path android:fillColor="#B45309"
-        android:pathData="M54,56m-8,0a8,8 0,1 1,16 0a8,8 0,1 1,-16 0" />
+    <!-- A ring (the family circle) around a location pin, drawn on the 120-unit logo grid and shrunk into the safe zone -->
+    <group android:scaleX="0.62" android:scaleY="0.62" android:pivotX="60" android:pivotY="60"
+        android:translateX="-6" android:translateY="-6">
+        <path android:strokeColor="#F0FDFA" android:strokeWidth="6" android:fillColor="#00000000"
+            android:pathData="M25,60a35,35 0 1,0 70,0a35,35 0 1,0 -70,0" />
+        <path android:fillColor="#F0FDFA"
+            android:pathData="M60,38C52,38 47,44 47,51C47,60 60,74 60,74C60,74 73,60 73,51C73,44 68,38 60,38Z" />
+        <path android:fillColor="#1F5F5B"
+            android:pathData="M60,51m-5,0a5,5 0,1 1,10 0a5,5 0,1 1,-10 0" />
+    </group>
 </vector>

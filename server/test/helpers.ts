@@ -26,7 +26,13 @@ export async function testApp() {
   await admin.end()
 
   const app = await buildApp(
-    loadConfig({ DATABASE_URL, LOG_LEVEL: 'silent', AUTH_RATE_LIMIT_MAX: '1000', WEB_DIR: '/nonexistent' }),
+    loadConfig({
+      DATABASE_URL,
+      LOG_LEVEL: 'silent',
+      AUTH_RATE_LIMIT_MAX: '1000',
+      WEB_DIR: '/nonexistent',
+      FIX_MAX_SPEED_MS: '1e9', // tests teleport between fixes one second apart; the filter tests switch the defaults on
+    }),
     { jobs: false },
   )
   const pushed: PushMessage[] = []
@@ -69,6 +75,7 @@ export async function testApp() {
   }
   // Each fix gets a later timestamp than the last (all safely in the past), like a real device.
   let tick = Date.now() - 600_000
+  const skip = (ms: number) => void (tick += ms)
   const fix = (lat: number, lon: number, extra: object = {}) => ({
     ts: new Date((tick += 1000)).toISOString(),
     lat,
@@ -78,5 +85,5 @@ export async function testApp() {
   })
   const post = (token: string, positions: object[]) => call('POST', '/v1/positions', token, { positions })
 
-  return { app, call, pushed, setup, addUser, fix, post }
+  return { app, call, pushed, setup, addUser, fix, skip, post }
 }

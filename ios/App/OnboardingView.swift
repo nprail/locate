@@ -18,8 +18,8 @@ struct OnboardingView: View {
                 Form {
                     Section {
                         VStack(spacing: 8) {
-                            Image(systemName: "flame.circle.fill").font(.system(size: 56)).foregroundStyle(Color.hearth)
-                            Text("Hearth Locate").font(.title.bold())
+                            Image(systemName: "mappin.circle").font(.system(size: 56)).foregroundStyle(Color.brand)
+                            Text("CirclePin").font(.title.bold())
                             Text("Private location sharing for your family, on a server you run.").font(.subheadline).foregroundStyle(.secondary).multilineTextAlignment(.center)
                         }.frame(maxWidth: .infinity).padding(.vertical, 8)
                     }
@@ -61,7 +61,7 @@ struct OnboardingView: View {
 
     /// An invite QR code holds https://host/join/inv_…; the app can't open it as a link, so go straight to the join form.
     private func handleInvite(_ code: String) async {
-        guard let invite = InviteLink(code) else { error = "That QR code isn't a Hearth Locate invite."; return }
+        guard let invite = InviteLink(code) else { error = "That QR code isn't a CirclePin invite."; return }
         pendingInvite = invite.token
         await connect(invite.server.absoluteString)
     }

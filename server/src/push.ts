@@ -14,7 +14,7 @@ export interface PushProvider {
 }
 
 /** Generic text shown if the app cannot fetch the event (see docs/PUSH.md). */
-export const FALLBACK_TEXT = { title: 'Hearth Locate', body: 'New activity' }
+export const FALLBACK_TEXT = { title: 'CirclePin', body: 'New activity' }
 
 export class RelayPushProvider implements PushProvider {
   constructor(

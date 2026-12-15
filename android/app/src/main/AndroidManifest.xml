@@ -14,11 +14,11 @@
     <uses-feature android:name="android.hardware.location" android:required="true" />
 
     <application
-        android:name=".HearthApp"
+        android:name=".CirclePinApp"
         android:allowBackup="false"
         android:icon="@mipmap/ic_launcher"
         android:label="@string/app_name"
-        android:theme="@style/Theme.Hearth"
+        android:theme="@style/Theme.CirclePin"
         android:usesCleartextTraffic="${cleartext}">
 
         <activity

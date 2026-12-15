@@ -1,6 +1,6 @@
 # Synology NAS (Container Manager)
 
-Run Hearth on a Synology NAS with the **Container Manager** package. You will run the app and its Postgres database as
+Run CirclePin on a Synology NAS with the **Container Manager** package. You will run the app and its Postgres database as
 one *Project* from two small files, using the prebuilt image from GitHub Container Registry (no source code or build
 on the NAS), and put DSM's reverse proxy in front for HTTPS.
 
@@ -20,8 +20,8 @@ on the NAS), and put DSM's reverse proxy in front for HTTPS.
 ## 1. Get the two files
 
 1. In DSM, open **File Station**. Under the `docker` shared folder (create it in **Control Panel → Shared Folder**
-   if it doesn't exist), create a folder named `hearth`.
-2. On your computer, download these two files and upload them into `docker/hearth`:
+   if it doesn't exist), create a folder named `circlepin`.
+2. On your computer, download these two files and upload them into `docker/circlepin`:
    - [`docker-compose.yml`](https://raw.githubusercontent.com/nprail/locate/main/docker-compose.yml)
    - [`.env.example`](https://raw.githubusercontent.com/nprail/locate/main/.env.example), then rename it to `.env`
 
@@ -48,7 +48,7 @@ under the `app` service's `environment:` (and `POSTGRES_PASSWORD` under `db`).
 ## 3. Create the project
 
 1. Open **Container Manager → Project → Create**.
-2. **Project name:** `hearth`. **Path:** `/docker/hearth`, the folder with the two files.
+2. **Project name:** `circlepin`. **Path:** `/docker/circlepin`, the folder with the two files.
 3. **Source:** choose **Use existing docker-compose.yml** (DSM offers this because the file is in the folder).
 4. Click **Next** through the web portal page (skip it) and **Done**.
 
@@ -74,15 +74,15 @@ a certificate for the domain, skip this.
 
 1. **Control Panel → Login Portal → Advanced → Reverse Proxy → Create.**
 2. Fill in:
-   - **Description:** `Hearth`
+   - **Description:** `CirclePin`
    - **Source:** protocol `HTTPS`, hostname `locate.example.com` (your domain), port `443`
    - **Destination:** protocol `HTTP`, hostname `localhost`, port `8080`
 3. Open the **Custom Header** tab, click **Create → WebSocket**, and save. This adds the headers the live map needs. Without
    it the map only updates when you reload.
 4. In **Control Panel → Security → Certificate → Settings**, make sure your certificate is assigned to the new
-   `Hearth` entry.
+   `CirclePin` entry.
 5. Edit `.env` and set `PUBLIC_URL=https://locate.example.com`. Then in **Container Manager → Project**, select
-   `hearth` and choose **Action → Stop**, then **Start**.
+   `circlepin` and choose **Action → Stop**, then **Start**.
 
 If DSM's firewall is on, allow ports 80 and 443. Don't use **QuickConnect** for this: it can't proxy the phone apps.
 
@@ -94,29 +94,29 @@ seconds, so the live map stays connected.
 
 ## Backups
 
-All of Hearth's data is in `docker/hearth/data/postgres`. Don't rely on copying that folder while the database is
+All of CirclePin's data is in `docker/circlepin/data/postgres`. Don't rely on copying that folder while the database is
 running, because the copy may be unusable. Make a regular database dump instead:
 
 1. **Control Panel → Task Scheduler → Create → Scheduled Task → User-defined script.**
 2. **General:** user `root`. **Schedule:** daily. **Task Settings → Run command:**
 
    ```
-   docker exec hearth-db-1 pg_dump -U hearth hearth > /volume1/backups/hearth-$(date +%F).sql
+   docker exec circlepin-db-1 pg_dump -U hearth hearth > /volume1/backups/circlepin-$(date +%F).sql
    ```
 
-   Check the database container's exact name under **Container Manager → Container** and adjust `hearth-db-1`. Make
+   Check the database container's exact name under **Container Manager → Container** and adjust `circlepin-db-1`. Make
    sure the target folder exists. Then include that folder in your Hyper Backup task.
-3. To restore: `docker exec -i hearth-db-1 psql -U hearth hearth < backup.sql` on an empty database.
+3. To restore: `docker exec -i circlepin-db-1 psql -U hearth hearth < backup.sql` on an empty database.
 
 ## Updating
 
-In **Container Manager → Project**, select `hearth`, choose **Action → Stop**, then **Start**. The compose file is set to
+In **Container Manager → Project**, select `circlepin`, choose **Action → Stop**, then **Start**. The compose file is set to
 always pull, so starting fetches the newest image, and database migrations run automatically. To stay on a specific
 version instead, change `:latest` in `docker-compose.yml` to a tag such as `:1.2.3` (see [Self-hosting](DEPLOYMENT.md)).
 
 ## Troubleshooting
 
-- **Logs:** Container Manager → Project → `hearth` → select the container → **Log**. The app logs a line for each
+- **Logs:** Container Manager → Project → `circlepin` → select the container → **Log**. The app logs a line for each
   problem; a database error at startup usually means a wrong `POSTGRES_PASSWORD` (see below).
 - **Wrong or "localhost" invite links:** `PUBLIC_URL` isn't set to your public `https://` address.
 - **Map doesn't update live:** the WebSocket custom header is missing from the reverse proxy entry (step 6).

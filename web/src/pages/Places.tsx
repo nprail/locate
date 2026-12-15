@@ -73,7 +73,7 @@ export default function Places() {
                 step={slider.step}
                 value={slider.fromM(draft.radius_m)}
                 onChange={(e) => setDraft({ ...draft, radius_m: slider.toM(+e.target.value) })}
-                className="w-full accent-hearth-700"
+                className="w-full accent-brand-700"
               />
             </label>
             <p className="text-sm text-stone-600">

@@ -98,7 +98,7 @@ export class ApiError extends Error {
   }
 }
 
-const KEY = 'hearth.token'
+const KEY = 'circlepin.token'
 export const tokenStore = {
   get: () => localStorage.getItem(KEY),
   set: (t: string) => localStorage.setItem(KEY, t),
@@ -120,7 +120,7 @@ export async function api<T = void>(method: string, path: string, body?: unknown
   if (!res.ok) {
     // A revoked/expired token on an authenticated call means we're signed out.
     if (res.status === 401 && token && !path.startsWith('/v1/auth/'))
-      window.dispatchEvent(new Event('hearth:signed-out'))
+      window.dispatchEvent(new Event('circlepin:signed-out'))
     throw new ApiError(res.status, data.error ?? 'error', data.message ?? `Request failed (${res.status})`)
   }
   return data as T

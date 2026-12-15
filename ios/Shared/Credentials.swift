@@ -11,7 +11,7 @@ struct Credentials: Codable {
 /// One keychain item, in an access group shared with the notification extension.
 /// If the group entitlement is unavailable (unsigned simulator builds) we fall back to the app's own keychain.
 enum Keychain {
-    private static let service = "app.hearthlocate.credentials"
+    private static let service = "app.circlepin.credentials"
     private static var group: String? { Bundle.main.object(forInfoDictionaryKey: "KeychainAccessGroup") as? String }
 
     private static func query(group: String?) -> [String: Any] {

@@ -44,8 +44,8 @@ export function SessionProvider({ children }: { children: ReactNode }) {
       }
       setReady(true)
     })().catch(() => setReady(true))
-    window.addEventListener('hearth:signed-out', signOut)
-    return () => window.removeEventListener('hearth:signed-out', signOut)
+    window.addEventListener('circlepin:signed-out', signOut)
+    return () => window.removeEventListener('circlepin:signed-out', signOut)
   }, [signOut])
 
   const signIn = (s: Session) => {

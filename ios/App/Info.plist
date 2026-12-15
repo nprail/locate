@@ -5,7 +5,7 @@
 	<key>CFBundleDevelopmentRegion</key>
 	<string>$(DEVELOPMENT_LANGUAGE)</string>
 	<key>CFBundleDisplayName</key>
-	<string>Hearth Locate</string>
+	<string>CirclePin</string>
 	<key>CFBundleExecutable</key>
 	<string>$(EXECUTABLE_NAME)</string>
 	<key>CFBundleIdentifier</key>
@@ -21,7 +21,7 @@
 	<key>CFBundleVersion</key>
 	<string>1</string>
 	<key>KeychainAccessGroup</key>
-	<string>$(AppIdentifierPrefix)app.hearthlocate.shared</string>
+	<string>$(AppIdentifierPrefix)app.circlepin.shared</string>
 	<key>NSAppTransportSecurity</key>
 	<dict>
 		<key>NSAllowsLocalNetworking</key>
@@ -32,7 +32,7 @@
 	<key>NSLocationAlwaysAndWhenInUseUsageDescription</key>
 	<string>Choose "Always" so your family can see where you are even when the app is closed. You can pause sharing at any time.</string>
 	<key>NSLocationWhenInUseUsageDescription</key>
-	<string>Hearth Locate shows where your family is and shares your location with them.</string>
+	<string>CirclePin shows where your family is and shares your location with them.</string>
 	<key>UIBackgroundModes</key>
 	<array>
 		<string>location</string>

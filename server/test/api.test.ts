@@ -1,3 +1,4 @@
+import { DEFAULT_PARAMS } from '../src/fixfilter.js'
 import assert from 'node:assert/strict'
 import { after, before, test } from 'node:test'
 import { hashPassword, passwordNeedsRehash, verifyPassword } from '../src/auth.js'
@@ -142,6 +143,83 @@ test("web devices can't upload; offline batches are processed oldest-first", asy
   assert.equal((await member('dan')).location.lat, 11)
 })
 
+test('outlier fixes are held, then confirmed by persistence, or discarded', async () => {
+  const { call, post, fix, skip, app } = t
+  app.ctx.config.fixFilter = { ...DEFAULT_PARAMS }
+  const eli = await t.addUser(admin.token, 'eli')
+  const id = (await member('eli')).id
+  const history = async () =>
+    (await call('GET', `/v1/members/${id}/history?from=2020-01-01&to=2030-01-01`, admin.token)).body.map(
+      (p: any) => p.lat,
+    )
+  const status = async () =>
+    (
+      await app.ctx.db.query(
+        'SELECT lat, status, reject_reason FROM positions p JOIN devices d ON d.id = p.device_id WHERE d.user_id = $1 ORDER BY ts',
+        [id],
+      )
+    ).rows
+
+  await post(eli.token, [fix(20, 20)])
+  // a teleport one second later is held: not on the map, not in history
+  let r = await post(eli.token, [fix(-60, 100)])
+  assert.deepEqual([r.body.accepted, r.body.held, r.body.rejected], [0, 1, 0])
+  assert.equal((await member('eli')).location.lat, 20)
+  assert.deepEqual(await history(), [20])
+  // vague fixes and (0, 0) are rejected with a reason
+  await post(eli.token, [fix(20.0001, 20, { accuracy: 5000 }), fix(0, 0)])
+  assert.deepEqual(
+    (await status()).filter((x: any) => x.status === 'rejected').map((x: any) => x.reject_reason),
+    ['low_accuracy', 'invalid'],
+  )
+  // the same far-away place reported for 30+ s is real: the whole chain is promoted
+  skip(30_000)
+  r = await post(eli.token, [fix(-60, 100), fix(-60, 100)])
+  assert.equal(r.body.accepted, 3)
+  assert.equal((await member('eli')).location.lat, -60)
+  assert.deepEqual(await history(), [20, -60, -60, -60])
+
+  // a lone spike is held and later discarded as an outlier
+  skip(60_000)
+  await post(eli.token, [fix(-50, 100)])
+  r = await post(eli.token, [fix(-60.0001, 100)])
+  assert.equal(r.body.accepted, 1)
+  assert.deepEqual(
+    (await status()).filter((x: any) => x.reject_reason === 'outlier').map((x: any) => x.lat),
+    [-50],
+  )
+  assert.equal((await member('eli')).location.lat, -60.0001)
+  app.ctx.config.fixFilter = { ...DEFAULT_PARAMS, maxSpeed: 1e9 }
+})
+
+test('after a restart the anchor is rebuilt and unconfirmed held fixes are dropped', async () => {
+  const { post, fix, skip, app } = t
+  app.ctx.config.fixFilter = { ...DEFAULT_PARAMS }
+  const fay = await t.addUser(admin.token, 'fay')
+  await post(fay.token, [fix(30, 30)])
+  await post(fay.token, [fix(-30, -30)]) // held
+  // a new server process has no in-memory state; make one by buildApp-ing is heavy, so clear the cache indirectly
+  await app.ctx.db.query("UPDATE positions SET status = 'held' WHERE lat = -30")
+  const { buildApp } = await import('../src/app.js')
+  const again = await buildApp(app.ctx.config, { jobs: false })
+  again.ctx.push = app.ctx.push
+  skip(30_000)
+  const res = await again.inject({
+    method: 'POST',
+    url: '/v1/positions',
+    headers: { authorization: `Bearer ${fay.token}` },
+    payload: { positions: [fix(30.0005, 30)] },
+  })
+  assert.equal(res.json().accepted, 1)
+  assert.equal(
+    (await app.ctx.db.query("SELECT count(*)::int n FROM positions WHERE lat = -30 AND reject_reason = 'outlier'"))
+      .rows[0].n,
+    1,
+  )
+  await again.close()
+  app.ctx.config.fixFilter = { ...DEFAULT_PARAMS, maxSpeed: 1e9 }
+})
+
 test('creating a place records who is inside silently', async () => {
   const { call, pushed } = t
   pushed.length = 0
@@ -220,8 +298,11 @@ test('retention prunes positions and events; settings validate', async () => {
     "UPDATE positions SET ts = now() - interval '8 days' WHERE id = (SELECT min(id) FROM positions)",
   )
   await app.ctx.db.query("UPDATE events SET ts = now() - interval '8 days' WHERE id = (SELECT id FROM events LIMIT 1)")
+  await app.ctx.db.query(
+    "INSERT INTO positions (device_id, ts, lat, lon, status, reject_reason) SELECT id, now() - interval '4 days', 1, 1, 'rejected', 'stale' FROM devices LIMIT 1",
+  )
   await runRetention(app.ctx)
-  assert.equal(await count('positions'), p0 - 1)
+  assert.equal(await count('positions'), p0 - 1) // the old row went; so did the rejected one older than 3 days
   assert.equal(await count('events'), e0 - 1)
 })
 

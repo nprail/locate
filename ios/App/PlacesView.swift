@@ -79,8 +79,8 @@ struct PlaceEditor: View {
                                 .foregroundStyle(.gray.opacity(0.15)).stroke(.gray, lineWidth: 1)
                         }
                         if let c = draft.coordinate {
-                            MapCircle(center: c, radius: draft.radius).foregroundStyle(Color.hearth.opacity(0.2)).stroke(Color.hearth, lineWidth: 2)
-                            Marker(draft.name.isEmpty ? "New place" : draft.name, coordinate: c).tint(Color.hearth)
+                            MapCircle(center: c, radius: draft.radius).foregroundStyle(Color.brand.opacity(0.2)).stroke(Color.brand, lineWidth: 2)
+                            Marker(draft.name.isEmpty ? "New place" : draft.name, coordinate: c).tint(Color.brand)
                         }
                     }
                     .onTapGesture { point in
@@ -92,7 +92,7 @@ struct PlaceEditor: View {
                     VStack(alignment: .leading) {
                         Text("Radius: \(units.length(draft.radius))").font(.subheadline)
                         Slider(value: Binding(get: { units.radiusFromMeters(draft.radius) }, set: { draft.radius = units.radiusToMeters($0) }),
-                               in: units.radiusRange, step: units.radiusStep).tint(.hearth)
+                               in: units.radiusRange, step: units.radiusStep).tint(.brand)
                     }
                     Text(draft.coordinate == nil ? "Tap the map to place it." : "Tap the map to move it.")
                         .font(.footnote).foregroundStyle(.secondary)

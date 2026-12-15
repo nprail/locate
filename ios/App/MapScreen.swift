@@ -12,8 +12,8 @@ struct MapScreen: View {
         Map(position: $camera) {
             ForEach(store.places) { p in
                 MapCircle(center: .init(latitude: p.lat, longitude: p.lon), radius: Double(p.radiusM))
-                    .foregroundStyle(Color.hearth.opacity(0.15)).stroke(Color.hearth, lineWidth: 1)
-                Marker(p.name, systemImage: "house.fill", coordinate: .init(latitude: p.lat, longitude: p.lon)).tint(Color.hearth)
+                    .foregroundStyle(Color.brand.opacity(0.15)).stroke(Color.brand, lineWidth: 1)
+                Marker(p.name, systemImage: "house.fill", coordinate: .init(latitude: p.lat, longitude: p.lon)).tint(Color.brand)
             }
             ForEach(store.members) { m in
                 if let loc = m.location {

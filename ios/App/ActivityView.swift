@@ -21,7 +21,7 @@ struct ActivityView: View {
                     Section(day.formatted(.dateTime.weekday(.wide).month().day())) {
                         ForEach(events) { e in
                             HStack(spacing: 12) {
-                                Image(systemName: icon(e.type)).foregroundStyle(Color.hearth).frame(width: 24)
+                                Image(systemName: icon(e.type)).foregroundStyle(Color.brand).frame(width: 24)
                                 Text(describe(e, name: model.store.member(e.userId)?.name ?? "Someone")).font(.subheadline)
                                 Spacer()
                                 Text(e.ts, style: .time).font(.caption).foregroundStyle(.secondary)

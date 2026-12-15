@@ -21,6 +21,6 @@ struct MainTabs: View {
             ActivityView().tabItem { Label("Activity", systemImage: "waveform.path.ecg") }
             SettingsView().tabItem { Label("Me", systemImage: "person.crop.circle") }
         }
-        .tint(.hearth)
+        .tint(.brand)
     }
 }

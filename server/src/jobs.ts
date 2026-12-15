@@ -25,6 +25,8 @@ export async function runRetention(ctx: Ctx) {
      WHERE p.device_id = d.id AND m.user_id = d.user_id AND c.id = m.circle_id
        AND p.ts < now() - make_interval(days => c.retention_days)`,
   )
+  // Rejected fixes are only kept briefly, for debugging.
+  await ctx.db.query("DELETE FROM positions WHERE status = 'rejected' AND ts < now() - interval '3 days'")
   await ctx.db.query(
     `DELETE FROM events e USING circles c WHERE c.id = e.circle_id AND e.ts < now() - make_interval(days => c.retention_days)`,
   )

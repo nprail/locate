@@ -104,7 +104,7 @@ export default function History() {
               max={track.length - 1}
               value={idx}
               onChange={(e) => setIdx(+e.target.value)}
-              className="w-full accent-hearth-700"
+              className="w-full accent-brand-700"
             />
             <div className="rounded-xl bg-stone-50 p-3 text-sm">
               <div className="font-medium">{clock(cur.ts)}</div>
@@ -129,7 +129,7 @@ export default function History() {
                 <li key={t.id}>
                   <button
                     onClick={() => setTripId(tripId === t.id ? null : t.id)}
-                    className={`w-full rounded-lg p-2 text-left text-sm ${tripId === t.id ? 'bg-hearth-100' : 'hover:bg-stone-100'}`}
+                    className={`w-full rounded-lg p-2 text-left text-sm ${tripId === t.id ? 'bg-brand-100' : 'hover:bg-stone-100'}`}
                   >
                     <span className="flex justify-between gap-2">
                       <span className="flex items-center gap-1.5 font-medium">

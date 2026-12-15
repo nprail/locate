@@ -1,3 +1,5 @@
+import { DEFAULT_PARAMS, type FilterParams } from './fixfilter.js'
+
 /** All configuration comes from environment variables. Documented in docs/CONFIGURATION.md. */
 export interface Config {
   port: number
@@ -17,6 +19,8 @@ export interface Config {
   rateLimitMax: number // per IP per minute, whole API
   authRateLimitMax: number // per IP per minute, login/setup/join
   logLevel: string
+  /** Outlier rejection for uploaded location fixes. */
+  fixFilter: FilterParams
 }
 
 export function loadConfig(env: NodeJS.ProcessEnv = process.env): Config {
@@ -40,5 +44,14 @@ export function loadConfig(env: NodeJS.ProcessEnv = process.env): Config {
     rateLimitMax: Number(env.RATE_LIMIT_MAX ?? 600),
     authRateLimitMax: Number(env.AUTH_RATE_LIMIT_MAX ?? 10),
     logLevel: env.LOG_LEVEL ?? 'info',
+    fixFilter: {
+      maxSpeed: Number(env.FIX_MAX_SPEED_MS ?? DEFAULT_PARAMS.maxSpeed),
+      maxAccuracy: Number(env.FIX_MAX_ACCURACY_M ?? DEFAULT_PARAMS.maxAccuracy),
+      confirmFixes: Number(env.FIX_CONFIRM_FIXES ?? DEFAULT_PARAMS.confirmFixes),
+      confirmMs: Number(env.FIX_CONFIRM_SECONDS ?? DEFAULT_PARAMS.confirmMs / 1000) * 1000,
+      pendingTtlMs: Number(env.FIX_PENDING_TTL_SECONDS ?? DEFAULT_PARAMS.pendingTtlMs / 1000) * 1000,
+      maxFutureMs: Number(env.FIX_MAX_FUTURE_SECONDS ?? DEFAULT_PARAMS.maxFutureMs / 1000) * 1000,
+      pendingCap: Number(env.FIX_PENDING_CAP ?? DEFAULT_PARAMS.pendingCap),
+    },
   }
 }

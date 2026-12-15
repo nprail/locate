@@ -7,6 +7,7 @@ import { broadcastMember, updateDevice } from '../members.js'
 import { recordEvent } from '../notify.js'
 import { trackTrips, type Fix } from '../trips.js'
 import { HttpError } from '../errors.js'
+import { ingest, type Fix as Fix_, type FilterState } from '../fixfilter.js'
 
 const position = z.object({
   ts: z.coerce.date(),
@@ -49,10 +50,105 @@ async function runGeofences(ctx: Ctx, circleId: string, userId: string, p: z.inf
   }
 }
 
+/** What the filter decided for a fix. `update` is set when an already stored row may need its status changed. */
+type Row = { status: 'accepted' | 'held' | 'rejected'; reason: string | null; update: boolean }
+type Parsed = z.infer<typeof position>
+type Cand = Fix_ & { p: Parsed }
+
+/** Fixes without a usable accuracy get this radius so they can still be judged. */
+const UNKNOWN_ACCURACY_M = 50
+
 /** Position ingest: phones upload batches (the offline queue drains here). */
 export default async function positionRoutes(app: FastifyInstance) {
   const ctx = app.ctx
   const { db } = ctx
+  const states = new Map<string, FilterState<Cand>>()
+  const queues = new Map<string, Promise<unknown>>()
+
+  /** Run `fn` after the device's previous batch has finished. */
+  function serially<T>(deviceId: string, fn: () => Promise<T>): Promise<T> {
+    const run = (queues.get(deviceId) ?? Promise.resolve()).then(fn)
+    const tail = run.catch(() => {})
+    queues.set(deviceId, tail)
+    void tail.then(() => queues.get(deviceId) === tail && queues.delete(deviceId))
+    return run
+  }
+
+  /** The device's filter state. After a restart the anchor is rebuilt from its latest accepted row. */
+  async function stateFor(deviceId: string): Promise<FilterState<Cand>> {
+    let s = states.get(deviceId)
+    if (s) return s
+    s = { pending: [] }
+    // A held chain only lived in memory: whatever is still marked held was never confirmed.
+    await db.query(
+      "UPDATE positions SET status='rejected', reject_reason='outlier' WHERE device_id=$1 AND status='held'",
+      [deviceId],
+    )
+    const { rows } = await db.query(
+      "SELECT ts, lat, lon, accuracy FROM positions WHERE device_id=$1 AND status='accepted' ORDER BY ts DESC LIMIT 1",
+      [deviceId],
+    )
+    if (rows[0]) {
+      const p = { ts: rows[0].ts, lat: rows[0].lat, lon: rows[0].lon, accuracy: rows[0].accuracy } as Parsed
+      s.anchor = { ts: p.ts.getTime(), lat: p.lat, lon: p.lon, acc: rows[0].accuracy || UNKNOWN_ACCURACY_M, p }
+    }
+    states.set(deviceId, s)
+    return s
+  }
+
+  /** Filter a batch (oldest first), store every fix with its status, and return the ones now live. */
+  async function judge(deviceId: string, fixes: Parsed[]) {
+    const state = await stateFor(deviceId)
+    const rows = new Map<number, Row>()
+    const live: Parsed[] = []
+    const now = Date.now()
+    for (const p of fixes) {
+      const f: Cand = { ts: p.ts.getTime(), lat: p.lat, lon: p.lon, acc: p.accuracy || UNKNOWN_ACCURACY_M, p }
+      const before = state.pending
+      const v = ingest(state, f, now, ctx.config.fixFilter)
+      if (v.kind === 'reject') rows.set(f.ts, { status: 'rejected', reason: v.reason, update: false })
+      else if (v.kind === 'hold') rows.set(f.ts, { status: 'held', reason: null, update: true })
+      else
+        for (const a of v.fixes) {
+          rows.set(a.ts, { status: 'accepted', reason: null, update: true })
+          live.push(a.p)
+        }
+      // Held fixes that dropped out of the chain without being confirmed were noise.
+      for (const g of before)
+        if (!state.pending.includes(g) && rows.get(g.ts)?.status !== 'accepted')
+          rows.set(g.ts, { status: 'rejected', reason: 'outlier', update: true })
+    }
+
+    // Idempotent: retried batches hit UNIQUE (device_id, ts) and are skipped.
+    await db.query(
+      `INSERT INTO positions (device_id, ts, lat, lon, accuracy, speed, battery, source, status, reject_reason)
+       SELECT $1, * FROM unnest($2::timestamptz[], $3::float8[], $4::float8[], $5::real[], $6::real[], $7::real[], $8::text[], $9::text[], $10::text[])
+       ON CONFLICT (device_id, ts) DO NOTHING`,
+      [
+        deviceId,
+        fixes.map((p) => p.ts),
+        fixes.map((p) => p.lat),
+        fixes.map((p) => p.lon),
+        fixes.map((p) => p.accuracy ?? null),
+        fixes.map((p) => p.speed ?? null),
+        fixes.map((p) => p.battery ?? null),
+        fixes.map((p) => p.source),
+        fixes.map((p) => rows.get(p.ts.getTime())?.status ?? 'rejected'),
+        fixes.map((p) => rows.get(p.ts.getTime())?.reason ?? null),
+      ],
+    )
+    // Fixes held earlier (possibly by a previous request) may have just been confirmed or discarded.
+    const upd = [...rows].filter(([, r]) => r.update)
+    if (upd.length)
+      await db.query(
+        `UPDATE positions SET status = u.status, reject_reason = u.reason
+         FROM unnest($2::timestamptz[], $3::text[], $4::text[]) AS u(ts, status, reason)
+         WHERE device_id = $1 AND positions.ts = u.ts AND positions.status <> u.status`,
+        [deviceId, upd.map(([ts]) => new Date(ts)), upd.map(([, r]) => r.status), upd.map(([, r]) => r.reason)],
+      )
+    const count = (s: Row['status']) => [...rows.values()].filter((r) => r.status === s).length
+    return { accepted: live, held: count('held'), rejected: count('rejected') }
+  }
 
   app.post('/v1/positions', { preHandler: requireAuth(db), bodyLimit: 1_048_576 }, async (req) => {
     const auth = req.auth
@@ -73,50 +169,46 @@ export default async function positionRoutes(app: FastifyInstance) {
     const user = await db.query('SELECT paused_at FROM users WHERE id = $1', [auth.user_id])
     if (user.rows[0].paused_at) return { accepted: 0, paused: true } // paused: drop everything
 
-    // Oldest first; discard fixes from the future (bad clocks).
-    const maxTs = Date.now() + 5 * 60_000
-    const fixes = body.positions.filter((p) => p.ts.getTime() <= maxTs).sort((a, b) => a.ts.getTime() - b.ts.getTime())
-    if (!fixes.length) return { accepted: 0, paused: false }
-
-    // Idempotent: retried batches hit UNIQUE (device_id, ts) and are skipped.
-    await db.query(
-      `INSERT INTO positions (device_id, ts, lat, lon, accuracy, speed, battery, source)
-       SELECT $1, * FROM unnest($2::timestamptz[], $3::float8[], $4::float8[], $5::real[], $6::real[], $7::real[], $8::text[])
-       ON CONFLICT (device_id, ts) DO NOTHING`,
-      [
-        auth.device_id,
-        fixes.map((p) => p.ts),
-        fixes.map((p) => p.lat),
-        fixes.map((p) => p.lon),
-        fixes.map((p) => p.accuracy ?? null),
-        fixes.map((p) => p.speed ?? null),
-        fixes.map((p) => p.battery ?? null),
-        fixes.map((p) => p.source),
-      ],
+    // Oldest first (duplicate timestamps keep the first), one batch per device at a time, so uploads are judged in order.
+    const fixes = [...new Map(body.positions.map((p) => [p.ts.getTime(), p])).values()].sort(
+      (a, b) => a.ts.getTime() - b.ts.getTime(),
     )
+    return serially(auth.device_id, async () => {
+      const verdicts = await judge(auth.device_id, fixes)
+      const live = verdicts.accepted
 
-    // Only fixes newer than what we already processed drive geofences and the "current" position.
-    const since: Date | null = dev.rows[0].last_position_at
-    const fresh = fixes.filter((p) => !since || p.ts > since)
-    for (const p of fresh) await runGeofences(ctx, auth.circle_id, auth.user_id, p)
-    if (fresh.length) {
-      const d = dev.rows[0]
-      const prev: Fix | null =
-        d.last_position_at && d.last_lat != null
-          ? { ts: d.last_position_at, lat: d.last_lat, lon: d.last_lon, accuracy: d.last_accuracy, speed: d.last_speed }
-          : null
-      await trackTrips(ctx, auth.circle_id, auth.user_id, prev, fresh)
-    }
-    if (fresh.length) {
-      const last = fresh[fresh.length - 1]
-      await db.query(
-        `UPDATE devices SET last_lat=$2, last_lon=$3, last_accuracy=$4, last_speed=$5,
-                last_battery=COALESCE($6, last_battery), last_position_at=$7 WHERE id=$1`,
-        [auth.device_id, last.lat, last.lon, last.accuracy ?? null, last.speed ?? null, last.battery ?? null, last.ts],
-      )
-      await db.query('UPDATE users SET stale_alerted = false WHERE id = $1', [auth.user_id])
-      await broadcastMember(ctx, auth.circle_id, auth.user_id)
-    }
-    return { accepted: fixes.length, paused: false }
+      for (const p of live) await runGeofences(ctx, auth.circle_id, auth.user_id, p)
+      if (live.length) {
+        const d = dev.rows[0]
+        const prev: Fix | null =
+          d.last_position_at && d.last_lat != null
+            ? {
+                ts: d.last_position_at,
+                lat: d.last_lat,
+                lon: d.last_lon,
+                accuracy: d.last_accuracy,
+                speed: d.last_speed,
+              }
+            : null
+        await trackTrips(ctx, auth.circle_id, auth.user_id, prev, live)
+        const last = live[live.length - 1]
+        await db.query(
+          `UPDATE devices SET last_lat=$2, last_lon=$3, last_accuracy=$4, last_speed=$5,
+                  last_battery=COALESCE($6, last_battery), last_position_at=$7 WHERE id=$1`,
+          [
+            auth.device_id,
+            last.lat,
+            last.lon,
+            last.accuracy ?? null,
+            last.speed ?? null,
+            last.battery ?? null,
+            last.ts,
+          ],
+        )
+        await db.query('UPDATE users SET stale_alerted = false WHERE id = $1', [auth.user_id])
+        await broadcastMember(ctx, auth.circle_id, auth.user_id)
+      }
+      return { accepted: live.length, held: verdicts.held, rejected: verdicts.rejected, paused: false }
+    })
   })
 }

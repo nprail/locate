@@ -4,5 +4,5 @@ pluginManagement {
 dependencyResolutionManagement {
     repositories { google(); mavenCentral() }
 }
-rootProject.name = "HearthLocate"
+rootProject.name = "CirclePin"
 include(":app")

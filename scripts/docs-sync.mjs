@@ -26,6 +26,7 @@ const pages = {
   'docs/CONFIGURATION.md': 'configuration.md',
   'docs/SYNOLOGY.md': 'synology.md',
   'docs/PUSH.md': 'push.md',
+  'docs/FIX_FILTER.md': 'fix-filter.md',
   'docs/API.md': 'api.md',
   'ios/README.md': 'ios.md',
   'android/README.md': 'android.md',

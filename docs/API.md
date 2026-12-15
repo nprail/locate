@@ -54,8 +54,11 @@ and call the accept endpoint themselves.
 
 - 1–500 fixes per call; `battery` is 0–1; `speed` m/s; `source` is `gps|significant|region|manual`.
 - Batches are **idempotent** per `(device, ts)`: safe to retry; drain the offline queue oldest-first or in any order.
-- Fixes more than 5 minutes in the future are ignored.
-- Response `{accepted, paused}`. If `paused` is true, stop uploading until the user resumes.
+- Every fix is stored, but the server filters outliers ([how](FIX_FILTER.md)). Only accepted fixes reach the map,
+  history, trips and geofences. A fix that jumps implausibly far is *held* until later fixes confirm it.
+- Response `{accepted, held, rejected, paused}`: how many fixes of this batch went live, are waiting, or were dropped.
+  Every fix in the batch is handled, so the phone can remove all of them from its queue. If `paused` is true, stop
+  uploading until the user resumes.
 - Geofence arrive/leave events are computed server-side from these fixes. The apps don't need to send region events
   (but may send them as `source: "region"` fixes).
 

@@ -1,4 +1,4 @@
--- Hearth Locate initial schema. Applied once by src/db.ts (tracked in schema_migrations).
+-- CirclePin initial schema. Applied once by src/db.ts (tracked in schema_migrations).
 
 CREATE TABLE circles (
   id            uuid PRIMARY KEY DEFAULT gen_random_uuid(),

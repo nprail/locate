@@ -1,6 +1,6 @@
 # Configuration
 
-Hearth is configured in three places:
+CirclePin is configured in three places:
 
 1. **Environment variables** on the server (this page). Set once when you deploy.
 2. **Household settings**, changed by an admin in the app while it runs.
@@ -30,6 +30,22 @@ The server speaks plain HTTP and expects a reverse proxy or tunnel for HTTPS (se
 | Variable | Default | Meaning |
 |---|---|---|
 | `TRUSTED_PROXIES` | `loopback,linklocal,uniquelocal` | Comma-separated peers allowed to set `X-Forwarded-For` and `X-Forwarded-Proto`: IP addresses, CIDR ranges, or the keywords `loopback`, `linklocal`, `uniquelocal`. The default covers local and private networks, which fits Docker and local tunnels. If it is wrong, rate limiting sees every user as the proxy's address. |
+
+### Location fix filter
+
+Uploaded fixes are checked for outliers (a stale cell-tower position, a `(0, 0)`, a jump across the planet). See
+[Location fix filter](FIX_FILTER.md) for how it works. The defaults suit most households; change them only if real fixes
+are being held.
+
+| Variable | Default | Meaning |
+|---|---|---|
+| `FIX_MAX_SPEED_MS` | `100` | Metres per second. A fix further from the last accepted one than this speed allows (minus both accuracy radii) is held. |
+| `FIX_MAX_ACCURACY_M` | `1000` | Fixes with a worse accuracy radius are rejected. |
+| `FIX_CONFIRM_FIXES` | `3` | A held jump is accepted once this many fixes agree... |
+| `FIX_CONFIRM_SECONDS` | `30` | ...and span at least this many seconds. |
+| `FIX_PENDING_TTL_SECONDS` | `600` | A held chain older than this is forgotten. |
+| `FIX_MAX_FUTURE_SECONDS` | `60` | Clock skew allowed before a fix counts as being from the future and is rejected. |
+| `FIX_PENDING_CAP` | `32` | Most fixes held per device. |
 
 ### Limits
 

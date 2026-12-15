@@ -1,6 +1,6 @@
-# Hearth Locate for Android
+# CirclePin for Android
 
-Kotlin + Jetpack Compose app (Android 8.0+, API 26) that shares this phone's location with your Hearth
+Kotlin + Jetpack Compose app (Android 8.0+, API 26) that shares this phone's location with your CirclePin
 server and shows the family map. Dependencies: Compose, OkHttp (HTTP + WebSocket), MapLibre Native (vector map),
 ZXing (invite QR scanner). No Google Play Services, Firebase, analytics, or other tracking SDKs.
 
@@ -67,14 +67,14 @@ even then ([docs/PUSH.md](../docs/PUSH.md)).
 
 The app uses Firebase Messaging only (no analytics, no `google-services` plugin). Instead of `google-services.json`, the
 Firebase client values are read from the environment at build time, like the signing key. Create a Firebase project, add
-an Android app with id `app.hearthlocate` (or your own), and take the values from *Project settings*:
+an Android app with id `app.circlepin` (or your own), and take the values from *Project settings*:
 
 | Variable | Firebase field |
 |---|---|
-| `HEARTH_FIREBASE_PROJECT_ID` | Project ID |
-| `HEARTH_FIREBASE_APP_ID` | App ID (`1:…:android:…`) |
-| `HEARTH_FIREBASE_API_KEY` | Web API key / `current_key` |
-| `HEARTH_FIREBASE_SENDER_ID` | Project number / sender ID |
+| `CIRCLEPIN_FIREBASE_PROJECT_ID` | Project ID |
+| `CIRCLEPIN_FIREBASE_APP_ID` | App ID (`1:…:android:…`) |
+| `CIRCLEPIN_FIREBASE_API_KEY` | Web API key / `current_key` |
+| `CIRCLEPIN_FIREBASE_SENDER_ID` | Project number / sender ID |
 
 Set all four (as CI secrets for the release build) and run the relay with that project's service account
 (`FCM_SERVICE_ACCOUNT`, see [relay/](../relay/README.md)). If any is empty the app builds with push off.
@@ -88,9 +88,9 @@ Diagnostics. FCM needs Google Play services, so phones without them keep using t
 ## Layout
 
 ```
-app/src/main/kotlin/app/hearthlocate/
-  HearthApp.kt          Application: creates Core, channels, MapLibre
-  HearthMap.kt          The one MapLibre map composable (places, members, trail, draft circle)
+app/src/main/kotlin/app/circlepin/
+  CirclePinApp.kt          Application: creates Core, channels, MapLibre
+  CirclePinMap.kt          The one MapLibre map composable (places, members, trail, draft circle)
   PlacesScreen.kt       Places list + admin editor
   TripsScreen.kt        Trip list and trip detail with route map
   Avatars.kt            Profile photo fetch, cache, resize and upload
@@ -114,7 +114,7 @@ app/src/test/           JVM unit tests
   granted. After a reboot sharing therefore resumes only with that permission; Diagnostics shows when it doesn't.
 - Invite QR scanning uses ZXing (no Google services). It builds and is wired up, but the camera flow has not been
   tested because the emulator has no camera. You can also scan the QR with the phone's camera app; the link opens
-  Hearth Locate.
+  CirclePin.
 - Store distribution (Play, F-Droid) is not set up. Signed APKs for sideloading come from CI, see below.
 
 ## Release builds
@@ -125,7 +125,7 @@ CI (`.github/workflows/android.yml`) builds a **signed release APK** on every pu
 ### 1. Create a signing key (once)
 
 ```bash
-keytool -genkeypair -v -keystore hearth-release.jks -alias hearth \
+keytool -genkeypair -v -keystore circlepin-release.jks -alias circlepin \
   -keyalg RSA -keysize 4096 -validity 10000
 ```
 
@@ -139,9 +139,9 @@ Never commit it (`*.jks` is gitignored).
 In the repo: Settings → Secrets and variables → Actions → New repository secret, or with the `gh` CLI:
 
 ```bash
-base64 -i hearth-release.jks | gh secret set ANDROID_KEYSTORE_BASE64   # on Linux: base64 -w0 hearth-release.jks
+base64 -i circlepin-release.jks | gh secret set ANDROID_KEYSTORE_BASE64   # on Linux: base64 -w0 circlepin-release.jks
 gh secret set ANDROID_KEYSTORE_PASSWORD      # the keystore password
-gh secret set ANDROID_KEY_ALIAS --body hearth
+gh secret set ANDROID_KEY_ALIAS --body circlepin
 gh secret set ANDROID_KEY_PASSWORD           # the key password (same as the keystore password if you pressed Enter)
 ```
 
@@ -160,8 +160,8 @@ The workflow fails with a clear message if the secrets are missing.
 
 ```bash
 cd android
-HEARTH_KEYSTORE=/path/to/hearth-release.jks HEARTH_KEYSTORE_PASSWORD=… HEARTH_KEY_ALIAS=hearth \
-  HEARTH_KEY_PASSWORD=… ./gradlew :app:assembleRelease
+CIRCLEPIN_KEYSTORE=/path/to/circlepin-release.jks CIRCLEPIN_KEYSTORE_PASSWORD=… CIRCLEPIN_KEY_ALIAS=circlepin \
+  CIRCLEPIN_KEY_PASSWORD=… ./gradlew :app:assembleRelease
 ```
 
 Without those variables `assembleRelease` still works but produces an unsigned APK that phones won't install.

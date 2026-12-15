@@ -1,4 +1,4 @@
-# Family Location (working name: Hearth Locate) — Spec
+# Family Location (working name: CirclePin) — Spec
 
 Status: draft v0.6 · Open-source (MIT), self-hosted Life360 replacement.
 
@@ -16,7 +16,7 @@ Status: draft v0.6 · Open-source (MIT), self-hosted Life360 replacement.
 - Push model: push relay only.
 - First app: iOS, then Android.
 - Database: Postgres only (no SQLite option).
-- Name: Hearth Locate (working name, keep for now).
+- Name: CirclePin (working name, keep for now).
 
 ## 2. Goals and non-goals
 
@@ -113,7 +113,7 @@ Native apps are preferred because background location is the core of the product
 - `circles(id, name)` (single household in MVP)
 - `memberships(user_id, circle_id)`
 - `devices(id, user_id, platform, token_hash, push_provider, push_target, last_seen)`
-- `positions(id, device_id, ts, lat, lon, accuracy, speed, battery, source)`
+- `positions(id, device_id, ts, lat, lon, accuracy, speed, battery, source, status, reject_reason)`: `status` is `accepted|held|rejected` (outlier filter, see docs/FIX_FILTER.md)
 - `places(id, circle_id, name, lat, lon, radius_m)`
 - `events(id, user_id, place_id, type, ts)`
 - `trips(id, user_id, status, started_at, ended_at, start/end lat, lon, place, distance_m, max_speed, mode, path)`
