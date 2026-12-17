@@ -102,8 +102,38 @@ fun MeScreen(modifier: Modifier = Modifier) {
             }
         }
 
+        if (Updater.enabled(ctx)) UpdateCard()
+
         OutlinedButton({ core.signOut() }, Modifier.fillMaxWidth()) { Text("Sign out", color = MaterialTheme.colorScheme.error) }
         Text("Admins manage places and people from the Me tab. Other household settings are in the web app.", fontSize = 13.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
+    }
+}
+
+/** Beta channel: checks the rolling GitHub "beta" release for a newer build and installs it. See Updater.kt. */
+@Composable
+private fun UpdateCard() {
+    val ctx = LocalContext.current
+    val scope = rememberCoroutineScope()
+    val state by Updater.state.collectAsStateWithLifecycle()
+    androidx.compose.runtime.LaunchedEffect(Unit) { Updater.check(ctx) }
+    Text("App updates (beta)", fontWeight = FontWeight.SemiBold, color = MaterialTheme.colorScheme.onSurfaceVariant)
+    Card {
+        Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+            Text("Installed: ${BuildConfig.VERSION_NAME}", fontSize = 16.sp)
+            when (val s = state) {
+                UpdateState.Checking -> Text("Checking…", color = MaterialTheme.colorScheme.onSurfaceVariant)
+                UpdateState.Downloading -> Text("Downloading…", color = MaterialTheme.colorScheme.onSurfaceVariant)
+                UpdateState.UpToDate -> Text("You're on the latest beta.", color = MaterialTheme.colorScheme.onSurfaceVariant)
+                is UpdateState.Failed -> Text(s.message, color = MaterialTheme.colorScheme.error, fontSize = 13.sp)
+                is UpdateState.Available -> {
+                    Text("New beta: ${s.release.versionName}", fontWeight = FontWeight.SemiBold)
+                    if (s.release.notes.isNotBlank()) Text(s.release.notes, fontSize = 13.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                    OutlinedButton({ scope.launch { Updater.install(ctx, s.release) } }) { Text("Download and install") }
+                }
+                UpdateState.Idle -> {}
+            }
+            TextButton({ scope.launch { Updater.check(ctx) } }) { Text("Check for updates") }
+        }
     }
 }
 

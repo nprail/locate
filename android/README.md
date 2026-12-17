@@ -127,6 +127,19 @@ app/src/test/           JVM unit tests
 CI (`.github/workflows/android.yml`) builds a **signed release APK** on every push to `main` that touches `android/`
 (kept as a workflow artifact) and on every `v*` tag (attached to a GitHub Release). Pull requests only build debug.
 
+### Beta channel (in-app updates)
+
+Every push to `main` that touches `android/` also replaces a rolling **`beta` prerelease** on GitHub with the new signed
+APK (`circlepin-beta.apk`) and a `beta.json` (version code, SHA-256, last commit subject). Builds from CI check that file
+(Me tab → "App updates (beta)"), and **Download and install** fetches the APK, verifies its checksum and opens the system
+installer. The first time, Android sends you to the "Install unknown apps" switch for CirclePin.
+
+- Install the first beta by hand from the `beta` release, then it updates itself. It must be signed with the same key as
+  every later build, so keep the keystore secrets stable.
+- The updater is off for debug builds, for Play installs (Play updates those) and for any build without
+  `CIRCLEPIN_UPDATE_URL`, which only `android.yml` sets. `release.yml` (Play) leaves it unset.
+- The repo must be public (or the release assets otherwise anonymously readable).
+
 ### 1. Create a signing key (once)
 
 ```bash

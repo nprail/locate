@@ -26,6 +26,9 @@ android {
             "FIREBASE_API_KEY" to "CIRCLEPIN_FIREBASE_API_KEY",
             "FIREBASE_SENDER_ID" to "CIRCLEPIN_FIREBASE_SENDER_ID",
         )) buildConfigField("String", field, "\"${System.getenv(env) ?: ""}\"")
+        // Beta channel: URL of the beta.json that android.yml publishes on every push to main. Unset (Play builds,
+        // local builds) and the in-app updater is off.
+        buildConfigField("String", "UPDATE_URL", "\"${System.getenv("CIRCLEPIN_UPDATE_URL") ?: ""}\"")
     }
 
     // Release signing comes from the environment, so no key or password lives in the repo. Without it,
