@@ -43,6 +43,33 @@ class MotionTest {
         assertEquals(0.0, Motion.velocity(fix(0.0, 0.0), fix(300.0, 20.0).copy(heading = 400.0))!!.heading, 0.1)
     }
 
+    private fun fixH(north: Double, at: Double, speed: Double, heading: Double) = fix(north, at, speed = speed).copy(heading = heading)
+
+    @Test fun brakingIsProjectedToAStop() {
+        // 12 -> 3 m/s over 6 s is 1.5 m/s2, so 3 m/s takes 2 s and 3 m to stop
+        val quick = Motion.velocity(fixH(0.0, 0.0, 12.0, 0.0), fixH(50.0, 6.0, 3.0, 0.0))!!
+        assertEquals(1.5, quick.decel, 0.001)
+        assertEquals(3.0, Motion.travelled(quick, 100.0), 0.01)
+        assertEquals(3.0 * 1 - 1.5 / 2, Motion.travelled(quick, 1.0), 0.01)
+        // 11 -> 7 m/s over 20 s: still moving when the 25 s projection ends
+        val slow = Motion.velocity(fixH(0.0, 0.0, 11.0, 0.0), fixH(180.0, 20.0, 7.0, 0.0))!!
+        assertEquals(0.2, slow.decel, 0.001)
+        assertEquals(7.0 * 25 - 0.2 * 625 / 2, Motion.travelled(slow, 100.0), 0.01)
+        // speeding up is never extrapolated, and braking is capped
+        assertEquals(0.0, Motion.velocity(fixH(0.0, 0.0, 5.0, 0.0), fixH(200.0, 20.0, 12.0, 0.0))!!.decel, 0.0)
+        assertEquals(Motion.MAX_DECEL, Motion.velocity(fixH(0.0, 0.0, 40.0, 0.0), fixH(100.0, 5.0, 2.0, 0.0))!!.decel, 0.0)
+    }
+
+    @Test fun turnsCutTheProjectionShort() {
+        // heading went north to east between fixes
+        assertEquals(Motion.TURN_AHEAD, Motion.velocity(fixH(0.0, 0.0, 12.0, 0.0), fixH(240.0, 20.0, 12.0, 90.0))!!.maxAhead, 0.0)
+        // the fixes moved north but the phone now says east
+        assertEquals(Motion.TURN_AHEAD, Motion.velocity(fix(0.0, 0.0), fixH(240.0, 20.0, 12.0, 90.0))!!.maxAhead, 0.0)
+        // a bend of 20 degrees, or 350 -> 10 across north, is not a turn
+        assertEquals(25.0, Motion.velocity(fixH(0.0, 0.0, 12.0, 0.0), fixH(240.0, 20.0, 12.0, 20.0))!!.maxAhead, 0.01)
+        assertEquals(25.0, Motion.velocity(fixH(0.0, 0.0, 12.0, 350.0), fixH(240.0, 20.0, 12.0, 10.0))!!.maxAhead, 0.01)
+    }
+
     @Test fun reportedSpeedWinsOverDerived() {
         assertEquals(20.0, Motion.velocity(fix(0.0, 0.0), fix(300.0, 20.0, speed = 20.0))!!.speed, 0.01)
     }
@@ -59,7 +86,9 @@ class MotionTest {
         val v = Motion.velocity(fix(0.0, 0.0), fix(300.0, 20.0))!!
         val cur = LatLon(45 + 300 / m, -122.0)
         assertEquals(150.0, Motion.metres(cur, Motion.project(cur, v, 10.0)).second, 0.5)
-        assertEquals(15.0 * 25, Motion.metres(cur, Motion.project(cur, v, 600.0)).second, 0.5)
+        // the end of the projection eases to a halt: the last 3 of its 25 s cover half the distance they would at speed
+        assertEquals(15.0 * (25 - 1.5), Motion.metres(cur, Motion.project(cur, v, 600.0)).second, 0.5)
+        assertEquals(15.0 * 22, Motion.travelled(v, 22.0), 0.01) // still at full speed until the ease begins
         assertEquals(cur, Motion.project(cur, null, 10.0))
     }
 

@@ -49,8 +49,9 @@ xcodebuild test -project CirclePin.xcodeproj -scheme CirclePin \
   shrinks it to 256 px before upload. Photos are fetched with the bearer token and cached by `avatar_at`.
 - **Trips:** tap a person on the map for their recent trips, or "All trips" for the full list. A trip shows a route map,
   distance, time and speeds. The server detects trips; the app only displays them. Someone on a trip reads "On a trip".
-- **Smooth markers:** between fixes, a person's marker glides along the heading and speed inferred from their last two
-  fixes instead of jumping ([docs/API.md](../docs/API.md#smooth-markers)). Display only.
+- **Smooth markers:** between fixes, a person's marker glides along their heading and speed instead of jumping, braking
+  to a stop and holding back through turns ([docs/API.md](../docs/API.md#smooth-markers)). Display only. While moving the
+  app asks for a fresh fix if none arrives for 12 s, so a stop reaches other maps quickly.
 - **Sharing is always visible:** a banner on the map and Me tab says sharing, paused, or why it isn't working.
 - **Diagnostics** ("why am I not updating?"): permission, precise location, updates running, last fix and accuracy,
   Low Power Mode, Background App Refresh, notifications, push registration, live connection, queue size, recent log.

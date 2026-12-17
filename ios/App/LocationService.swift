@@ -25,6 +25,8 @@ final class LocationService: NSObject, CLLocationManagerDelegate {
     private let maxRegions = 18 // iOS allows 20 per app
     private let heartbeatEvery: TimeInterval = 10 * 60
     private var heartbeatTimer: Timer?
+    private let stopCheckAfter: TimeInterval = 12
+    private var stopCheckTimer: Timer?
 
     override init() {
         authorization = manager.authorizationStatus
@@ -73,6 +75,8 @@ final class LocationService: NSObject, CLLocationManagerDelegate {
         manager.stopUpdatingLocation()
         heartbeatTimer?.invalidate()
         heartbeatTimer = nil
+        stopCheckTimer?.invalidate()
+        stopCheckTimer = nil
         for r in manager.monitoredRegions { manager.stopMonitoring(for: r) }
         running = false
         note("Stopped")
@@ -99,6 +103,19 @@ final class LocationService: NSObject, CLLocationManagerDelegate {
         manager.requestLocation()
     }
 
+    /// The distance filter means a phone that stops delivers nothing more, so the last fix says "moving" for good and
+    /// other people's maps keep projecting it. While moving, ask for one fresh fix if none arrives for a bit: when they
+    /// have stopped it comes back slow and goes upstream, and this check is then not rescheduled.
+    private func scheduleStopCheck(moving: Bool) {
+        stopCheckTimer?.invalidate()
+        stopCheckTimer = nil
+        guard moving else { return }
+        stopCheckTimer = Timer.scheduledTimer(withTimeInterval: stopCheckAfter, repeats: false) { [weak self] _ in
+            self?.note("Stop check")
+            self?.manager.requestLocation()
+        }
+    }
+
     private func setMode(moving: Bool) {
         manager.desiredAccuracy = moving ? kCLLocationAccuracyNearestTenMeters : kCLLocationAccuracyHundredMeters
         manager.distanceFilter = moving ? 15 : 50
@@ -122,6 +139,7 @@ final class LocationService: NSObject, CLLocationManagerDelegate {
         for loc in locations where loc.horizontalAccuracy >= 0 {
             lastFix = loc
             setMode(moving: loc.speed > 1)
+            scheduleStopCheck(moving: loc.speed > 1)
             let battery = UIDevice.current.batteryLevel
             onFix(Fix(ts: loc.timestamp, lat: loc.coordinate.latitude, lon: loc.coordinate.longitude,
                       accuracy: loc.horizontalAccuracy, speed: loc.speed >= 0 ? loc.speed : nil,

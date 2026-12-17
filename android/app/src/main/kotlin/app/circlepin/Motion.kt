@@ -1,6 +1,7 @@
 package app.circlepin
 
 import java.time.Instant
+import kotlin.math.abs
 import kotlin.math.atan2
 import kotlin.math.cos
 import kotlin.math.exp
@@ -26,17 +27,22 @@ data class MotionFix(val lat: Double, val lon: Double, val at: Double, val accur
     constructor(l: Loc) : this(l.lat, l.lon, l.at.epochSecond + l.at.nano / 1e9, l.accuracy, l.speed, l.heading)
 }
 
-/** `heading` is degrees clockwise from north; `maxAhead` is how far past the last fix (seconds) to project. */
-data class Velocity(val east: Double, val north: Double, val speed: Double, val heading: Double, val maxAhead: Double)
+/** `heading` is degrees clockwise from north; `decel` m/s2 (0 = steady); `maxAhead` is how far past the last fix (seconds) to project. */
+data class Velocity(val east: Double, val north: Double, val speed: Double, val heading: Double, val decel: Double, val maxAhead: Double)
 
 object Motion {
     const val MIN_SPEED = 1.0 // m/s: slower than a stroll is standing still
     const val MIN_STEP = 15.0 // m: fixes closer than this (or than their accuracy) say nothing about direction
     const val DEFAULT_GAP = 20.0 // s: assumed time between fixes when there is no earlier one to measure
     const val MAX_GAP = 180.0 // s: fixes further apart than this can't give a velocity (same cutoff as trips)
-    const val MIN_AHEAD = 10.0 // s: always project at least this far...
-    const val MAX_AHEAD = 60.0 // s: ...and never further than this
+    const val MIN_AHEAD = 8.0 // s: always project at least this far...
+    const val MAX_AHEAD = 30.0 // s: ...and never further than this
     const val AHEAD_FACTOR = 1.25 // project up to 1.25x the gap between the last two fixes: the next one is due by then
+    const val EASE = 3.0 // s: the last stretch of the projection slows to a stop instead of halting dead
+    const val MAX_DECEL = 6.0 // m/s2: braking harder than this is never extrapolated
+    const val MIN_SPEED_DROP = 1.0 // m/s: slower than the last fix by this much counts as braking
+    const val TURN_DEGREES = 30.0 // heading changing by more than this between fixes means a turn
+    const val TURN_AHEAD = 2.0 // s: ...and nothing is projected through it
     const val TAU = 0.8 // s: the marker closes ~63% of its distance to the projection each TAU
     const val SNAP = 2000.0 // m: further away than this, jump rather than glide
     const val MAX_FRAME = 2.0 // s: no frames for this long (app in background), jump rather than glide
@@ -50,10 +56,14 @@ object Motion {
 
     fun offset(p: LatLon, e: Double, n: Double) = LatLon(p.lat + n / M_PER_DEG, p.lon + e / (M_PER_DEG * cosLat(p.lat)))
 
+    /** Smallest angle between two compass headings, 0-180. */
+    private fun angle(a: Double, b: Double) = abs(((a - b) % 360 + 540) % 360 - 180)
+
     /**
      * Velocity at [cur], or null when it doesn't show the person moving along a line. Direction is the phone's own
      * course when it reported one (so even a first fix can be projected), else the bearing from [prev]. Speed is the
-     * reported one, else distance over time from [prev].
+     * reported one, else distance over time from [prev]. Slowing between two reported speeds becomes a deceleration,
+     * and a heading that is changing between fixes (a turn) shortens the projection to almost nothing.
      */
     fun velocity(prev: MotionFix?, cur: MotionFix): Velocity? {
         val dt = if (prev != null) cur.at - prev.at else 0.0
@@ -69,18 +79,52 @@ object Motion {
         }
         val speed = cur.speed?.takeIf { it >= 0 } ?: if (d > 0) d / dt else 0.0
         if (speed < MIN_SPEED) return null
-        val heading = cur.heading?.takeIf { it >= 0 && it < 360 }
-            ?: if (d > 0) (Math.toDegrees(atan2(e, n)) % 360 + 360) % 360 else return null
+        fun valid(h: Double?) = h?.takeIf { it >= 0 && it < 360 }
+        val bearing = if (d > 0) (Math.toDegrees(atan2(e, n)) % 360 + 360) % 360 else null
+        val reported = valid(cur.heading)
+        val heading = reported ?: bearing ?: return null
+        // A turn: the phone's heading now is not where the last two fixes were heading, or it moved on from the last fix's.
+        var turning = false
+        if (reported != null) {
+            if (bearing != null && angle(reported, bearing) > TURN_DEGREES) turning = true
+            val before = valid(prev?.heading)
+            if (gapOk && before != null && angle(before, reported) > TURN_DEGREES) turning = true
+        }
+        var decel = 0.0
+        val ps = prev?.speed
+        val cs = cur.speed
+        if (gapOk && ps != null && cs != null && ps >= 0 && ps - cs >= MIN_SPEED_DROP) decel = min(MAX_DECEL, (ps - cs) / dt)
         val rad = Math.toRadians(heading)
         val gap = if (gapOk) dt else DEFAULT_GAP
-        return Velocity(sin(rad) * speed, cos(rad) * speed, speed, heading, min(MAX_AHEAD, max(MIN_AHEAD, gap * AHEAD_FACTOR)))
+        return Velocity(
+            sin(rad) * speed, cos(rad) * speed, speed, heading, decel,
+            if (turning) TURN_AHEAD else min(MAX_AHEAD, max(MIN_AHEAD, gap * AHEAD_FACTOR)),
+        )
     }
 
-    /** Where [cur] has probably got to [age] seconds later (capped), or [cur] itself if there is no velocity. */
+    /**
+     * Metres travelled [age] seconds after the fix (capped at the projection's length). Braking carries on at a
+     * constant deceleration and stops at zero speed; otherwise steady speed, easing to a stop over the last [EASE]
+     * seconds so the marker slows into its hold rather than halting dead.
+     */
+    fun travelled(v: Velocity, age: Double): Double {
+        val t = min(max(age, 0.0), v.maxAhead)
+        if (v.decel > 0) {
+            val ts = min(v.speed / v.decel, t)
+            return v.speed * ts - v.decel * ts * ts / 2
+        }
+        val easeFor = min(EASE, v.maxAhead / 3)
+        val steady = v.maxAhead - easeFor
+        if (t <= steady) return v.speed * t
+        val u = t - steady
+        return v.speed * (steady + u - u * u / (2 * easeFor))
+    }
+
+    /** Where [cur] has probably got to [age] seconds later, or [cur] itself if there is no velocity. */
     fun project(cur: LatLon, v: Velocity?, age: Double): LatLon {
         if (v == null) return cur
-        val t = min(max(age, 0.0), v.maxAhead)
-        return offset(cur, v.east * t, v.north * t)
+        val f = travelled(v, age) / v.speed
+        return offset(cur, v.east * f, v.north * f)
     }
 }
 

@@ -25,8 +25,8 @@ import java.time.Instant
  * Foreground service that shares this phone's location. The persistent notification is what keeps
  * Android from killing it, and it makes sharing visible (nothing is shared silently).
  *
- * Accuracy adapts: while moving (> 1 m/s) it asks for GPS every 10 s; when still for 3 minutes (checked by a timer,
- * since a stopped phone produces no fixes) it drops to network positioning, woken only by 50 m of movement, and only
+ * Accuracy adapts: while moving (> 1 m/s) it asks for GPS every 10 s, even if the phone has stopped, so other people's
+ * maps learn quickly that it did; when still for 3 minutes (also checked by a timer, in case callbacks stop) it drops to network positioning, woken only by 50 m of movement, and only
  * uploads after moving 30 m or every 10 minutes. GPS is used only while moving, or when there is no network provider.
  * It also listens passively, so fixes other apps ask for are free.
  */
@@ -83,7 +83,8 @@ class LocationService : Service() {
             if (provider in enabled) lm.requestLocationUpdates(provider, everyMs, meters, listener, Looper.getMainLooper())
         }
         if (moving) {
-            ask(LocationManager.GPS_PROVIDER, 10_000, 15f)
+            // No minimum distance: a phone that has stopped still reports every 10 s, so the map learns it stopped.
+            ask(LocationManager.GPS_PROVIDER, 10_000, 0f)
         } else if (LocationManager.NETWORK_PROVIDER in enabled) {
             // Still: cell and Wi-Fi positioning costs a fraction of GPS. A 50 m move wakes us, and handle() then
             // switches to GPS. (GPS with a long interval is not cheaper: most chips stay powered between fixes.)
@@ -155,8 +156,8 @@ class LocationService : Service() {
     }
 
     /**
-     * A phone that stops moving gets no more callbacks (the 15 m filter), so handle() alone would never notice and
-     * GPS would run until the service dies. This timer drops back to the cheap mode.
+     * Backstop for handle(): if callbacks ever stop arriving (GPS lost indoors), GPS would otherwise run until the
+     * service dies. This timer drops back to the cheap mode.
      */
     private fun watchForStop() {
         settle?.cancel()

@@ -128,10 +128,17 @@ fixes they already get (`location` on each member, updated over the WebSocket):
   the bearing between the last two fixes. Speed is `location.speed`, or distance over time when it is null.
   There is no velocity (and so no projection) if the last two fixes are under 15 m apart (or within the fix's accuracy),
   more than 3 minutes apart, or the speed is under 1 m/s.
-- The marker is projected along that heading until the next fix is due (1.25 times the gap between the last two, between
-  10 and 60 seconds), then holds.
+- The marker is projected along that heading until the next fix is due (1.25 times the gap between the last two, 8 to 30
+  seconds). Steady speed is held, then the last 3 seconds ease to a stop rather than halting dead.
+- Braking: if the last two fixes both have a speed and it fell by at least 1 m/s, the projection carries on at that
+  deceleration (at most 6 m/s²) and stops when it reaches zero speed.
+- Turns: if the heading changed by more than 30° between the last two fixes, or the phone's heading disagrees with the
+  direction those fixes moved, the projection is cut to 2 seconds until the next fix.
 - It glides toward the projection (closing about 63% of the distance per 0.8 s) rather than snapping, so a fix that
-  disagrees (a turn, a stop) pulls it over smoothly. A paused member is never projected.
+  disagrees (a stop nobody saw coming) pulls it over smoothly. A paused member is never projected.
+- Phones help it along: iOS asks for a fresh fix 12 seconds after the last one while moving, and Android keeps its 10 s
+  GPS fixes coming while moving even if the phone has stopped, so a stop is reported within seconds. An older app that
+  doesn't do this can leave the marker up to ~350 m past a stop until its next fix.
 
 Nothing is uploaded or stored, and the member's last known position in the API is the real fix. The code is
 `web/src/motion.ts`, `ios/App/Motion.swift` and `android/.../Motion.kt`; change the constants in all three together.

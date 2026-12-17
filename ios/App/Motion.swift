@@ -36,6 +36,7 @@ struct Velocity: Equatable {
     var north: Double // m/s
     var speed: Double // m/s
     var heading: Double // degrees clockwise from north
+    var decel: Double // m/s2 the person is slowing by (0 = steady speed)
     var maxAhead: TimeInterval // how far past the last fix to project
 }
 
@@ -44,9 +45,14 @@ enum Motion {
     static let minStep = 15.0 // m: fixes closer than this (or than their accuracy) say nothing about direction
     static let defaultGap = 20.0 // s: assumed time between fixes when there is no earlier one to measure
     static let maxGap = 180.0 // s: fixes further apart than this can't give a velocity (same cutoff as trips)
-    static let minAhead = 10.0 // s: always project at least this far...
-    static let maxAhead = 60.0 // s: ...and never further than this
+    static let minAhead = 8.0 // s: always project at least this far...
+    static let maxAhead = 30.0 // s: ...and never further than this
     static let aheadFactor = 1.25 // project up to 1.25x the gap between the last two fixes: the next one is due by then
+    static let ease = 3.0 // s: the last stretch of the projection slows to a stop instead of halting dead
+    static let maxDecel = 6.0 // m/s2: braking harder than this is never extrapolated
+    static let minSpeedDrop = 1.0 // m/s: slower than the last fix by this much counts as braking
+    static let turnDegrees = 30.0 // heading changing by more than this between fixes means a turn
+    static let turnAhead = 2.0 // s: ...and nothing is projected through it
     static let tau = 0.8 // s: the marker closes ~63% of its distance to the projection each tau
     static let snap = 2000.0 // m: further away than this, jump rather than glide
     static let maxFrame = 2.0 // s: no frames for this long (app in background), jump rather than glide
@@ -64,9 +70,15 @@ enum Motion {
         LatLon(lat: p.lat + n / mPerDeg, lon: p.lon + e / (mPerDeg * cosLat(p.lat)))
     }
 
+    /// Smallest angle between two compass headings, 0-180.
+    private static func angle(_ a: Double, _ b: Double) -> Double {
+        abs(((a - b).truncatingRemainder(dividingBy: 360) + 540).truncatingRemainder(dividingBy: 360) - 180)
+    }
+
     /// Velocity at `cur`, or nil when it doesn't show the person moving along a line. Direction is the phone's own
     /// course when it reported one (so even a first fix can be projected), else the bearing from `prev`. Speed is the
-    /// reported one, else distance over time from `prev`.
+    /// reported one, else distance over time from `prev`. Slowing between two reported speeds becomes a deceleration,
+    /// and a heading that is changing between fixes (a turn) shortens the projection to almost nothing.
     static func velocity(from prev: MotionFix?, to cur: MotionFix) -> Velocity? {
         let dt = prev.map { cur.at - $0.at } ?? 0
         let gapOk = dt > 0 && dt <= maxGap
@@ -78,27 +90,51 @@ enum Motion {
         }
         let speed = cur.speed.flatMap { $0 >= 0 ? $0 : nil } ?? (d > 0 ? d / dt : 0)
         guard speed >= minSpeed else { return nil }
-        var heading: Double
-        if let h = cur.heading, h >= 0, h < 360 {
-            heading = h
-        } else if d > 0 {
-            heading = atan2(e, n) * 180 / .pi
-            heading = heading.truncatingRemainder(dividingBy: 360)
-            if heading < 0 { heading += 360 }
-        } else {
-            return nil
+        func valid(_ h: Double?) -> Double? { h.flatMap { $0 >= 0 && $0 < 360 ? $0 : nil } }
+        var bearing: Double?
+        if d > 0 {
+            var b = (atan2(e, n) * 180 / .pi).truncatingRemainder(dividingBy: 360)
+            if b < 0 { b += 360 }
+            bearing = b
+        }
+        guard let heading = valid(cur.heading) ?? bearing else { return nil }
+        // A turn: the phone's heading now is not where the last two fixes were heading, or it moved on from the last fix's.
+        var turning = false
+        if let h = valid(cur.heading) {
+            if let bearing, angle(h, bearing) > turnDegrees { turning = true }
+            if gapOk, let ph = valid(prev?.heading), angle(ph, h) > turnDegrees { turning = true }
+        }
+        var decel = 0.0
+        if gapOk, let ps = prev?.speed, let cs = cur.speed, ps >= 0, ps - cs >= minSpeedDrop {
+            decel = min(maxDecel, (ps - cs) / dt)
         }
         let rad = heading * .pi / 180
         let gap = gapOk ? dt : defaultGap
-        return Velocity(east: sin(rad) * speed, north: cos(rad) * speed, speed: speed, heading: heading,
-                        maxAhead: min(maxAhead, max(minAhead, gap * aheadFactor)))
+        return Velocity(east: sin(rad) * speed, north: cos(rad) * speed, speed: speed, heading: heading, decel: decel,
+                        maxAhead: turning ? turnAhead : min(maxAhead, max(minAhead, gap * aheadFactor)))
     }
 
-    /// Where `cur` has probably got to `age` seconds later (capped), or `cur` itself if there is no velocity.
+    /// Metres travelled `age` seconds after the fix (capped at the projection's length). Braking carries on at a
+    /// constant deceleration and stops at zero speed; otherwise steady speed, easing to a stop over the last `ease`
+    /// seconds so the marker slows into its hold rather than halting dead.
+    static func travelled(_ v: Velocity, age: TimeInterval) -> Double {
+        let t = min(max(age, 0), v.maxAhead)
+        if v.decel > 0 {
+            let ts = min(v.speed / v.decel, t)
+            return v.speed * ts - v.decel * ts * ts / 2
+        }
+        let easeFor = min(ease, v.maxAhead / 3)
+        let steady = v.maxAhead - easeFor
+        if t <= steady { return v.speed * t }
+        let u = t - steady
+        return v.speed * (steady + u - u * u / (2 * easeFor))
+    }
+
+    /// Where `cur` has probably got to `age` seconds later, or `cur` itself if there is no velocity.
     static func project(_ cur: LatLon, _ v: Velocity?, age: TimeInterval) -> LatLon {
         guard let v else { return cur }
-        let t = min(max(age, 0), v.maxAhead)
-        return offset(cur, e: v.east * t, n: v.north * t)
+        let f = travelled(v, age: age) / v.speed
+        return offset(cur, e: v.east * f, n: v.north * f)
     }
 }
 
