@@ -49,7 +49,7 @@ or [docs/SYNOLOGY.md](docs/SYNOLOGY.md) for a Synology NAS.
 | Feature | Notes |
 |---|---|
 | Roles | **Admin** manages members, places, settings. **Member** and **Child** share and see everyone. A child pausing sharing alerts admins. |
-| Live map | Position, accuracy, battery, last update; updates over WebSocket |
+| Live map | Position, accuracy, battery, last update; updates over WebSocket. Between fixes a marker glides along the person's inferred heading and speed instead of jumping (display only; see [docs/API.md](docs/API.md#smooth-markers)) |
 | Places | Circular geofences. Admins add, edit and delete them in the web, iOS and Android apps |
 | Arrive/leave | Server-side geofence engine with hysteresis; push to everyone else |
 | History | 30 days by default (configurable); trail view with scrubber |

@@ -15,6 +15,7 @@ const position = z.object({
   lon: z.number().min(-180).max(180),
   accuracy: z.number().min(0).max(100000).nullish(),
   speed: z.number().min(0).max(1000).nullish(), // m/s
+  heading: z.number().min(0).lt(360).nullish(), // degrees clockwise from north, if the phone has a course
   battery: z.number().min(0).max(1).nullish(),
   source: z.enum(['gps', 'significant', 'region', 'manual']).default('gps'),
 })
@@ -121,8 +122,8 @@ export default async function positionRoutes(app: FastifyInstance) {
 
     // Idempotent: retried batches hit UNIQUE (device_id, ts) and are skipped.
     await db.query(
-      `INSERT INTO positions (device_id, ts, lat, lon, accuracy, speed, battery, source, status, reject_reason)
-       SELECT $1, * FROM unnest($2::timestamptz[], $3::float8[], $4::float8[], $5::real[], $6::real[], $7::real[], $8::text[], $9::text[], $10::text[])
+      `INSERT INTO positions (device_id, ts, lat, lon, accuracy, speed, battery, source, status, reject_reason, heading)
+       SELECT $1, * FROM unnest($2::timestamptz[], $3::float8[], $4::float8[], $5::real[], $6::real[], $7::real[], $8::text[], $9::text[], $10::text[], $11::real[])
        ON CONFLICT (device_id, ts) DO NOTHING`,
       [
         deviceId,
@@ -135,6 +136,7 @@ export default async function positionRoutes(app: FastifyInstance) {
         fixes.map((p) => p.source),
         fixes.map((p) => rows.get(p.ts.getTime())?.status ?? 'rejected'),
         fixes.map((p) => rows.get(p.ts.getTime())?.reason ?? null),
+        fixes.map((p) => p.heading ?? null),
       ],
     )
     // Fixes held earlier (possibly by a previous request) may have just been confirmed or discarded.
@@ -194,7 +196,7 @@ export default async function positionRoutes(app: FastifyInstance) {
         const last = live[live.length - 1]
         await db.query(
           `UPDATE devices SET last_lat=$2, last_lon=$3, last_accuracy=$4, last_speed=$5,
-                  last_battery=COALESCE($6, last_battery), last_position_at=$7 WHERE id=$1`,
+                  last_battery=COALESCE($6, last_battery), last_position_at=$7, last_heading=$8 WHERE id=$1`,
           [
             auth.device_id,
             last.lat,
@@ -203,6 +205,7 @@ export default async function positionRoutes(app: FastifyInstance) {
             last.speed ?? null,
             last.battery ?? null,
             last.ts,
+            last.heading ?? null,
           ],
         )
         await db.query('UPDATE users SET stale_alerted = false WHERE id = $1', [auth.user_id])

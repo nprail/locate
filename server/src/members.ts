@@ -7,7 +7,7 @@ import { recordEvent } from './notify.js'
 export async function listMembers(ctx: Ctx, circleId: string, userId?: string) {
   const { rows } = await ctx.db.query(
     `SELECT u.id, u.name, u.role, u.paused_at, c.stale_minutes, av.updated_at AS avatar_at,
-            ld.last_lat, ld.last_lon, ld.last_accuracy, ld.last_speed, ld.last_battery, ld.last_position_at,
+            ld.last_lat, ld.last_lon, ld.last_accuracy, ld.last_speed, ld.last_heading, ld.last_battery, ld.last_position_at,
             pd.location_permission,
             (SELECT started_at FROM trips t WHERE t.user_id = u.id AND t.status = 'active') AS trip_since,
             ARRAY(SELECT place_id FROM place_presence pp WHERE pp.user_id = u.id AND pp.inside) AS place_ids
@@ -45,6 +45,7 @@ export async function listMembers(ctx: Ctx, circleId: string, userId?: string) {
             lon: r.last_lon,
             accuracy: r.last_accuracy,
             speed: r.last_speed,
+            heading: r.last_heading, // degrees clockwise from north; null when the phone had no course
             battery: r.last_battery,
             at: r.last_position_at,
           },

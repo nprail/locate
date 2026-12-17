@@ -2,6 +2,7 @@ import * as maplibregl from 'maplibre-gl'
 import workerUrl from 'maplibre-gl/dist/maplibre-gl-worker.mjs?worker&url'
 import { useEffect, useRef } from 'react'
 import { cachedAvatar, loadAvatar, type Member, type Place } from '../api'
+import { MotionTracker } from '../motion'
 import { useSession } from '../store'
 import { colorFor, initials } from '../util'
 
@@ -52,11 +53,30 @@ export default function MapView(props: Props) {
   const markers = useRef(new Map<string, maplibregl.Marker>())
   const labels = useRef(new Map<string, maplibregl.Marker>())
   const cursorMarker = useRef<maplibregl.Marker | null>(null)
+  const tracker = useRef(new MotionTracker()) // where each member marker is drawn between fixes
+  const raf = useRef(0)
   const fitted = useRef(false)
   const clickRef = useRef(onMapClick)
   clickRef.current = onMapClick
   const selectRef = useRef(onSelect)
   selectRef.current = onSelect
+
+  /** Move the member markers to where the tracker says they are now, and keep going while any is still moving. */
+  const animate = () => {
+    cancelAnimationFrame(raf.current)
+    const frame = () => {
+      const now = Date.now()
+      let active = false
+      for (const [id, mk] of markers.current) {
+        const p = tracker.current.position(id, now)
+        if (!p) continue
+        mk.setLngLat([p.pos.lon, p.pos.lat])
+        active ||= p.active
+      }
+      if (active) raf.current = requestAnimationFrame(frame)
+    }
+    frame()
+  }
 
   // Create the map once.
   useEffect(() => {
@@ -108,6 +128,7 @@ export default function MapView(props: Props) {
     m.on('click', (e) => clickRef.current?.(e.lngLat.lat, e.lngLat.lng))
     map.current = m
     return () => {
+      cancelAnimationFrame(raf.current)
       loaded.current = false
       fitted.current = false
       markers.current.clear()
@@ -159,6 +180,7 @@ export default function MapView(props: Props) {
       const located = members.filter((x) => x.location)
       const seen = new Set(located.map((x) => x.id))
       for (const [id, mk] of markers.current) if (!seen.has(id)) (mk.remove(), markers.current.delete(id))
+      tracker.current.keepOnly(seen)
       for (const mem of located) {
         let mk = markers.current.get(mem.id)
         if (!mk) {
@@ -187,8 +209,16 @@ export default function MapView(props: Props) {
           })
         }
         div.title = mem.name
-        mk.setLngLat([mem.location!.lon, mem.location!.lat])
+        // Where the marker is drawn is the tracker's call (see motion.ts), not the raw fix.
+        const l = mem.location!
+        tracker.current.update(
+          mem.id,
+          { lat: l.lat, lon: l.lon, at: Date.parse(l.at), accuracy: l.accuracy, speed: l.speed, heading: l.heading },
+          !!mem.paused_at,
+          Date.now(),
+        )
       }
+      animate()
 
       // Frame everything the first time there is something to frame.
       if (fit && !fitted.current) {

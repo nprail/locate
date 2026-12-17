@@ -10,6 +10,7 @@ struct MemberLocation: Codable, Hashable {
     var lon: Double
     var accuracy: Double?
     var speed: Double?
+    var heading: Double?   // degrees clockwise from north, as the phone reported it; nil when it had no course
     var battery: Double?   // 0...1
     var at: Date
 }
@@ -54,6 +55,7 @@ struct Fix: Codable, Hashable {
     var speed: Double?
     var battery: Double?
     var source: String?
+    var heading: Double? = nil // GPS course, degrees clockwise from north; nil when invalid
 }
 
 struct HouseholdSettings: Codable {

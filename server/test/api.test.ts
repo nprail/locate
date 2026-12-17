@@ -128,6 +128,17 @@ test('geofence: arrive/leave with hysteresis, opaque push to others only', async
   assert.equal((await call('GET', range, cat.token)).body.length, 4)
 })
 
+test('heading is stored, relayed on the member, and validated', async () => {
+  const { post, fix } = t
+  const ida = await t.addUser(admin.token, 'ida')
+  assert.equal((await post(ida.token, [fix(10, 10, { heading: 270.5 })])).body.accepted, 1)
+  assert.equal((await member('ida')).location.heading, 270.5)
+  // a later fix without a course clears it rather than keeping a stale direction
+  await post(ida.token, [fix(10.0001, 10)])
+  assert.equal((await member('ida')).location.heading, null)
+  for (const heading of [-1, 360]) assert.equal((await post(ida.token, [fix(10, 11, { heading })])).status, 400)
+})
+
 test("web devices can't upload; offline batches are processed oldest-first", async () => {
   const { call, post, fix } = t
   const web = (

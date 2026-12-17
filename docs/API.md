@@ -49,10 +49,10 @@ and call the accept endpoint themselves.
 { "location_permission": "always",
   "positions": [
     { "ts": "2026-12-09T16:00:00Z", "lat": 37.77, "lon": -122.41,
-      "accuracy": 8, "speed": 1.2, "battery": 0.82, "source": "gps" } ] }
+      "accuracy": 8, "speed": 1.2, "heading": 270, "battery": 0.82, "source": "gps" } ] }
 ```
 
-- 1–500 fixes per call; `battery` is 0–1; `speed` m/s; `source` is `gps|significant|region|manual`.
+- 1–500 fixes per call; `battery` is 0–1; `speed` m/s; `heading` (optional) is degrees clockwise from north, the phone's GPS course, omitted when invalid; `source` is `gps|significant|region|manual`.
 - Batches are **idempotent** per `(device, ts)`: safe to retry; drain the offline queue oldest-first or in any order.
 - Every fix is stored, but the server filters outliers ([how](FIX_FILTER.md)). Only accepted fixes reach the map,
   history, trips and geofences. A fix that jumps implausibly far is *held* until later fixes confirm it.
@@ -87,7 +87,7 @@ and call the accept endpoint themselves.
   "location_permission": "always",
   "place_ids": ["…"],           // places they're currently inside
   "trip_since": null,           // ISO time while they're on a trip, otherwise null
-  "location": { "lat": 0, "lon": 0, "accuracy": 8, "speed": 1.2, "battery": 0.82, "at": "…" } }  // null until first fix
+  "location": { "lat": 0, "lon": 0, "accuracy": 8, "speed": 1.2, "heading": 270, "battery": 0.82, "at": "…" } }  // null until first fix
 ```
 
 **Event:** `{id, user_id, place_id, place_name, type, ts}` with `type` one of
@@ -118,6 +118,23 @@ Trips are detected on the server from the position fixes the apps already send; 
 | `PATCH /v1/places/{id}` | any subset of the above |
 | `DELETE /v1/places/{id}` | |
 | `PATCH /v1/settings` | `{name?, retention_days?: 1–3650, trip_retention_days?: 1–3650 or null (forever), stale_minutes?: 5–1440, units?: "metric" or "imperial"}` |
+
+## Smooth markers
+
+Markers shouldn't leap from fix to fix. The web, iOS and Android maps all do the same thing, display only, from the
+fixes they already get (`location` on each member, updated over the WebSocket):
+
+- Heading is `location.heading` when the phone reported one (its GPS course); older apps send none, so it falls back to
+  the bearing between the last two fixes. Speed is `location.speed`, or distance over time when it is null.
+  There is no velocity (and so no projection) if the last two fixes are under 15 m apart (or within the fix's accuracy),
+  more than 3 minutes apart, or the speed is under 1 m/s.
+- The marker is projected along that heading until the next fix is due (1.25 times the gap between the last two, between
+  10 and 60 seconds), then holds.
+- It glides toward the projection (closing about 63% of the distance per 0.8 s) rather than snapping, so a fix that
+  disagrees (a turn, a stop) pulls it over smoothly. A paused member is never projected.
+
+Nothing is uploaded or stored, and the member's last known position in the API is the real fix. The code is
+`web/src/motion.ts`, `ios/App/Motion.swift` and `android/.../Motion.kt`; change the constants in all three together.
 
 ## WebSocket: `GET /v1/live`
 

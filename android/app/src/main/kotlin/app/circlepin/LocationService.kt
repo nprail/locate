@@ -127,6 +127,7 @@ class LocationService : Service() {
             ts, l.latitude, l.longitude,
             if (l.hasAccuracy()) l.accuracy.toDouble() else null, speed, Sys.battery(this),
             if (l.provider == LocationManager.GPS_PROVIDER) "gps" else "significant",
+            heading = if (l.hasBearing()) l.bearing.toDouble() else null,
         )
         lastSeen = fix
         core.lastFix.value = fix

@@ -17,6 +17,7 @@ export interface Member {
     lon: number
     accuracy: number | null
     speed: number | null
+    heading: number | null // degrees clockwise from north; null when the phone had no course
     battery: number | null
     at: string
   } | null

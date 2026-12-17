@@ -52,7 +52,8 @@ address. Release builds refuse cleartext traffic.
   stale and permission-revoked events about other people (and a child's pause, for admins). Quiet while the app is on
   screen; backlog older than 15 minutes is ignored.
 - **Map:** MapLibre vector map using the server's `MAP_STYLE_URL` (OpenFreeMap Positron by default, same as the web
-  app), place circles and labels, member avatars, a card strip, and a 24-hour trail per person.
+  app), place circles and labels, member avatars, a card strip, and a 24-hour trail per person. Markers glide
+  along each person's inferred heading between fixes ([docs/API.md](../docs/API.md#smooth-markers)).
 - **Places:** Me → Places lists them for everyone; admins can add, move, resize and delete (tap the map, radius slider,
   or use current location).
 - **Join:** the invite screen can scan the invite QR code with the camera (asks for camera permission only then).

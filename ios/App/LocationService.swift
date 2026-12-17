@@ -125,7 +125,8 @@ final class LocationService: NSObject, CLLocationManagerDelegate {
             let battery = UIDevice.current.batteryLevel
             onFix(Fix(ts: loc.timestamp, lat: loc.coordinate.latitude, lon: loc.coordinate.longitude,
                       accuracy: loc.horizontalAccuracy, speed: loc.speed >= 0 ? loc.speed : nil,
-                      battery: battery >= 0 ? Double(battery) : nil, source: "gps"))
+                      battery: battery >= 0 ? Double(battery) : nil, source: "gps",
+                      heading: loc.course >= 0 ? loc.course : nil))
         }
     }
 

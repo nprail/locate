@@ -33,7 +33,11 @@ class ModelsTest {
         assertEquals("2026-12-09T16:00:00Z", j.getString("ts"))
         assertEquals("gps", j.getString("source"))
         assertFalse(j.has("speed"))
+        assertFalse(j.has("heading"))
         assertEquals(parseFix(j).lat, 37.77, 1e-9)
+        val h = Fix(Instant.parse("2026-12-09T16:00:00Z"), 37.77, -122.41, 8.0, 5.0, 0.82, "gps", heading = 270.0).toJson()
+        assertEquals(270.0, h.getDouble("heading"), 1e-9)
+        assertEquals(270.0, parseFix(h).heading!!, 1e-9)
     }
 
     @Test fun parsesPlacesAndEvents() {

@@ -5,10 +5,13 @@ struct MapScreen: View {
     @Environment(AppModel.self) private var model
     @State private var camera: MapCameraPosition = .automatic
     @State private var selected: Member?
+    /// Where each marker is drawn between fixes (see Motion.swift).
+    @State private var motion = MotionTracker()
 
     private var store: Store { model.store }
 
     var body: some View {
+        let drawn = motion.positions // read here so a moving marker re-renders the map
         Map(position: $camera) {
             ForEach(store.places) { p in
                 MapCircle(center: .init(latitude: p.lat, longitude: p.lon), radius: Double(p.radiusM))
@@ -17,7 +20,8 @@ struct MapScreen: View {
             }
             ForEach(store.members) { m in
                 if let loc = m.location {
-                    Annotation(m.name, coordinate: .init(latitude: loc.lat, longitude: loc.lon)) {
+                    let at = drawn[m.id] ?? LatLon(lat: loc.lat, lon: loc.lon)
+                    Annotation(m.name, coordinate: .init(latitude: at.lat, longitude: at.lon)) {
                         AvatarView(member: m).onTapGesture { selected = m }
                     }
                 }
@@ -27,6 +31,15 @@ struct MapScreen: View {
         .overlay(alignment: .top) { SharingBanner().padding(.top, 8) }
         .safeAreaInset(edge: .bottom) { strip }
         .sheet(item: $selected) { m in MemberDetailView(memberId: m.id).presentationDetents([.medium, .large]) }
+        .task { await animateMarkers() }
+    }
+
+    /// Advance the markers about 15 times a second while anyone is moving, and look in a few times a second otherwise.
+    private func animateMarkers() async {
+        while !Task.isCancelled {
+            let active = motion.advance(store.members)
+            try? await Task.sleep(for: .milliseconds(active ? 66 : 250))
+        }
     }
 
     /// Horizontal cards, one per member. Tap to fly to them.

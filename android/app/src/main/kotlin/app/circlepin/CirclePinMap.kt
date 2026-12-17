@@ -34,6 +34,8 @@ import org.maplibre.geojson.LineString
 import org.maplibre.geojson.Point
 import org.maplibre.geojson.Polygon
 import kotlin.math.cos
+import java.time.Instant
+import kotlinx.coroutines.delay
 
 /** A circle being placed in the place editor. */
 data class Draft(val lat: Double, val lon: Double, val radiusM: Int)
@@ -56,6 +58,10 @@ private fun circle(lat: Double, lon: Double, radiusM: Double, steps: Int = 64): 
     }
     return Polygon.fromLngLats(listOf(ring))
 }
+
+/** The style image for a member's marker; changes when their name, ring colour or photo does. */
+private fun markerKey(mem: Member, hasPhoto: Boolean) =
+    "av-${mem.id}-${mem.name}-${ringColor(mem).value}-${if (hasPhoto) mem.avatarAt else ""}"
 
 /**
  * The one map used everywhere: a MapLibre vector map (style from the server) with place circles and
@@ -154,10 +160,14 @@ fun CirclePinMap(
     LaunchedEffect(photoKeys) {
         for (mem in members) if (mem.avatarAt != null && Avatars.cached(mem.id, mem.avatarAt) == null && Avatars.load(mem.id, mem.avatarAt) != null) photos++
     }
+    // Where each member marker is drawn between fixes (see Motion.kt).
+    val tracker = remember { MotionTracker() }
     LaunchedEffect(styleReady, members, places, trail, draft, photos) {
         val m = map ?: return@LaunchedEffect
         if (!styleReady) return@LaunchedEffect
-        m.getStyle { style ->
+        val style = m.style ?: return@LaunchedEffect
+        val located = members.filter { it.location != null }
+        run {
             fun src(id: String) = style.getSourceAs<GeoJsonSource>(id)
             src(PLACES)?.setGeoJson(FeatureCollection.fromFeatures(places.map { Feature.fromGeometry(circle(it.lat, it.lon, it.radiusM.toDouble())) }))
             src(PLACE_LABELS)?.setGeoJson(FeatureCollection.fromFeatures(places.map { p ->
@@ -168,14 +178,11 @@ fun CirclePinMap(
             )
             src(DRAFT)?.setGeoJson(FeatureCollection.fromFeatures(draft?.let { listOf(Feature.fromGeometry(circle(it.lat, it.lon, it.radiusM.toDouble()))) } ?: emptyList()))
             style.getLayer("trail")?.setProperties(lineColor(trailColor))
-            val located = members.filter { it.location != null }
-            src(MEMBERS)?.setGeoJson(FeatureCollection.fromFeatures(located.map { mem ->
-                val l = mem.location!!
+            for (mem in located) {
                 val photo = Avatars.cached(mem.id, mem.avatarAt)
-                val key = "av-${mem.id}-${mem.name}-${ringColor(mem).value}-${if (photo != null) mem.avatarAt else ""}"
+                val key = markerKey(mem, photo != null)
                 if (style.getImage(key) == null) style.addImage(key, avatarBitmap(mem, (48 * density).toInt(), photo))
-                Feature.fromGeometry(Point.fromLngLat(l.lon, l.lat)).also { it.addStringProperty("id", mem.id); it.addStringProperty("img", key) }
-            }))
+            }
             // Fit everyone once, as soon as someone has a location.
             if (fitToMembers && !fitted[0] && located.isNotEmpty()) {
                 fitted[0] = true
@@ -183,6 +190,20 @@ fun CirclePinMap(
                 if (pts.size == 1) m.moveCamera(CameraUpdateFactory.newLatLngZoom(pts[0], 15.0))
                 else m.moveCamera(CameraUpdateFactory.newLatLngBounds(LatLngBounds.Builder().includes(pts).build(), (80 * density).toInt()))
             }
+        }
+        // Draw the members where the tracker says they are, and keep going while any is still moving.
+        val source = style.getSourceAs<GeoJsonSource>(MEMBERS) ?: return@LaunchedEffect
+        while (true) {
+            val active = tracker.advance(located, Instant.now())
+            source.setGeoJson(FeatureCollection.fromFeatures(located.map { mem ->
+                val p = tracker.positions.getValue(mem.id)
+                Feature.fromGeometry(Point.fromLngLat(p.lon, p.lat)).also {
+                    it.addStringProperty("id", mem.id)
+                    it.addStringProperty("img", markerKey(mem, Avatars.cached(mem.id, mem.avatarAt) != null))
+                }
+            }))
+            if (!active) break
+            delay(50)
         }
     }
 

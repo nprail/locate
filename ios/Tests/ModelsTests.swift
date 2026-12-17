@@ -20,10 +20,13 @@ final class ModelsTests: XCTestCase {
     }
 
     func testUploadBodyIsSnakeCaseWithISODates() throws {
-        let fix = Fix(ts: Date(timeIntervalSince1970: 0), lat: 1, lon: 2, accuracy: 5, speed: nil, battery: 0.5, source: "gps")
+        let fix = Fix(ts: Date(timeIntervalSince1970: 0), lat: 1, lon: 2, accuracy: 5, speed: nil, battery: 0.5, source: "gps", heading: 270)
         let text = String(decoding: try JSON.encoder.encode(fix), as: UTF8.self)
         XCTAssertTrue(text.contains("1970-01-01T00:00:00.000Z"))
         XCTAssertTrue(text.contains("\"source\":\"gps\""))
+        XCTAssertTrue(text.contains("\"heading\":270"))
+        let none = Fix(ts: Date(timeIntervalSince1970: 0), lat: 1, lon: 2, accuracy: 5, speed: nil, battery: nil, source: "gps")
+        XCTAssertFalse(String(decoding: try JSON.encoder.encode(none), as: UTF8.self).contains("heading")) // omitted, not null
     }
 
     func testInviteLinkParsing() {

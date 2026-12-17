@@ -2,7 +2,7 @@
 
 CirclePin is a client for a server that you, or someone you trust, runs. The app and this project do not collect your data.
 
-**What the app sends, and where.** The app sends your location (with accuracy, speed and battery level), your name,
+**What the app sends, and where.** The app sends your location (with accuracy, speed, direction of travel and battery level), your name,
 profile photo and the places and trips derived from them to the server address you entered. Nothing is sent to the
 CirclePin developers or to any third party, and there is no analytics or advertising code in the app.
 

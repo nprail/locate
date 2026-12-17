@@ -20,6 +20,7 @@ data class Loc(
     val accuracy: Double?, val speed: Double?,
     val battery: Double?, // 0..1
     val at: Instant,
+    val heading: Double? = null, // degrees clockwise from north, as the phone reported it; null when it had no course
 )
 
 data class Member(
@@ -75,6 +76,7 @@ data class Fix(
     val ts: Instant, val lat: Double, val lon: Double,
     val accuracy: Double?, val speed: Double?, val battery: Double?,
     val source: String = "gps",
+    val heading: Double? = null, // GPS course, degrees clockwise from north; null when invalid
 ) {
     fun toJson() = JSONObject().apply {
         put("ts", ts.toString())
@@ -82,6 +84,7 @@ data class Fix(
         put("lon", lon)
         accuracy?.let { put("accuracy", it) }
         speed?.let { put("speed", it) }
+        heading?.let { put("heading", it) }
         battery?.let { put("battery", it) }
         put("source", source)
     }
@@ -105,7 +108,7 @@ fun parseMember(o: JSONObject) = Member(
     placeIds = o.optJSONArray("place_ids")?.let { a -> (0 until a.length()).map { a.getString(it) } } ?: emptyList(),
     tripSince = o.time("trip_since"),
     location = o.optJSONObject("location")?.let {
-        Loc(it.getDouble("lat"), it.getDouble("lon"), it.dbl("accuracy"), it.dbl("speed"), it.dbl("battery"), Instant.parse(it.getString("at")))
+        Loc(it.getDouble("lat"), it.getDouble("lon"), it.dbl("accuracy"), it.dbl("speed"), it.dbl("battery"), Instant.parse(it.getString("at")), it.dbl("heading"))
     },
     avatarAt = o.time("avatar_at"),
 )
@@ -130,7 +133,7 @@ fun parseTrip(o: JSONObject) = Trip(
 fun parseTripPath(o: JSONObject): List<Pair<Double, Double>> =
     o.getJSONArray("path").let { a -> (0 until a.length()).map { a.getJSONArray(it).let { p -> p.getDouble(0) to p.getDouble(1) } } }
 
-fun parseFix(o: JSONObject) = Fix(Instant.parse(o.getString("ts")), o.getDouble("lat"), o.getDouble("lon"), o.dbl("accuracy"), o.dbl("speed"), o.dbl("battery"), o.str("source") ?: "gps")
+fun parseFix(o: JSONObject) = Fix(Instant.parse(o.getString("ts")), o.getDouble("lat"), o.getDouble("lon"), o.dbl("accuracy"), o.dbl("speed"), o.dbl("battery"), o.str("source") ?: "gps", o.dbl("heading"))
 
 // --- text ------------------------------------------------------------------------------------
 
