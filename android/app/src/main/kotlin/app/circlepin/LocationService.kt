@@ -15,6 +15,7 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.cancel
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.launch
@@ -24,8 +25,9 @@ import java.time.Instant
  * Foreground service that shares this phone's location. The persistent notification is what keeps
  * Android from killing it, and it makes sharing visible (nothing is shared silently).
  *
- * Accuracy adapts: while moving (> 1 m/s) it asks for GPS every 10 s; when still for 3 minutes it
- * drops to a once-a-minute network/GPS cadence (still woken only by 50 m of movement) and only uploads after moving 30 m or every 10 minutes.
+ * Accuracy adapts: while moving (> 1 m/s) it asks for GPS every 10 s; when still for 3 minutes (checked by a timer,
+ * since a stopped phone produces no fixes) it drops to network positioning, woken only by 50 m of movement, and only
+ * uploads after moving 30 m or every 10 minutes. GPS is used only while moving, or when there is no network provider.
  * It also listens passively, so fixes other apps ask for are free.
  */
 class LocationService : Service() {
@@ -36,6 +38,8 @@ class LocationService : Service() {
     private var moving = false
     private var lastMovingAt = 0L
     private var lastSent: Fix? = null
+    private var lastSeen: Fix? = null
+    private var settle: Job? = null
 
     private val listener = object : LocationListener {
         override fun onLocationChanged(l: Location) = handle(l)
@@ -80,9 +84,12 @@ class LocationService : Service() {
         }
         if (moving) {
             ask(LocationManager.GPS_PROVIDER, 10_000, 15f)
-        } else {
+        } else if (LocationManager.NETWORK_PROVIDER in enabled) {
+            // Still: cell and Wi-Fi positioning costs a fraction of GPS. A 50 m move wakes us, and handle() then
+            // switches to GPS. (GPS with a long interval is not cheaper: most chips stay powered between fixes.)
             ask(LocationManager.NETWORK_PROVIDER, 60_000, 50f)
-            ask(LocationManager.GPS_PROVIDER, 60_000, 50f)
+        } else {
+            ask(LocationManager.GPS_PROVIDER, 120_000, 50f)
         }
         ask(LocationManager.PASSIVE_PROVIDER, 0, 0f)
         listening = true
@@ -91,6 +98,7 @@ class LocationService : Service() {
     }
 
     private fun stopUpdates() {
+        settle?.cancel()
         if (listening) lm.removeUpdates(listener)
         listening = false
         core.locationRunning.value = false
@@ -103,22 +111,37 @@ class LocationService : Service() {
         if (prev != null && !ts.isAfter(prev.ts)) return                  // older than what we've sent
         if (now - l.time > 10 * 60_000) return                            // stale cached fix
 
-        val speed = if (l.hasSpeed()) l.speed.toDouble() else null
+        // Network fixes carry no speed, so fall back to the distance covered since the last fix.
+        val before = lastSeen
+        val speed = when {
+            l.hasSpeed() -> l.speed.toDouble()
+            before != null && l.time > before.ts.toEpochMilli() -> {
+                val d = FloatArray(1)
+                Location.distanceBetween(before.lat, before.lon, l.latitude, l.longitude, d)
+                // Network fixes wander by their accuracy radius; only a clearly larger jump counts as movement.
+                if (d[0] < maxOf(l.accuracy, 100f)) 0.0 else d[0] / ((l.time - before.ts.toEpochMilli()) / 1000.0)
+            }
+            else -> null
+        }
         val fix = Fix(
             ts, l.latitude, l.longitude,
             if (l.hasAccuracy()) l.accuracy.toDouble() else null, speed, Sys.battery(this),
             if (l.provider == LocationManager.GPS_PROVIDER) "gps" else "significant",
         )
+        lastSeen = fix
         core.lastFix.value = fix
         core.lastFixSource.value = l.provider
 
         // Adapt the cadence to how fast we're moving.
         if ((speed ?: 0.0) > 1.0) {
             lastMovingAt = now
-            if (!moving) { moving = true; startUpdates() }
-        } else if (moving && now - lastMovingAt > 3 * 60_000) {
+            if (!moving) { moving = true; startUpdates(); watchForStop() }
+        } else if (moving && now - lastMovingAt > STILL_AFTER_MS) {
             moving = false; startUpdates()
         }
+
+        // Other apps' navigation can feed the passive listener once a second: one upload per 8 s is plenty.
+        if (moving && prev != null && now - prev.ts.toEpochMilli() < 8_000) return
 
         // While still, don't flood the server with identical fixes.
         if (!moving && prev != null) {
@@ -130,6 +153,20 @@ class LocationService : Service() {
         core.queue.add(fix)
     }
 
+    /**
+     * A phone that stops moving gets no more callbacks (the 15 m filter), so handle() alone would never notice and
+     * GPS would run until the service dies. This timer drops back to the cheap mode.
+     */
+    private fun watchForStop() {
+        settle?.cancel()
+        settle = scope.launch {
+            while (moving) {
+                delay(60_000)
+                if (System.currentTimeMillis() - lastMovingAt > STILL_AFTER_MS) { moving = false; startUpdates() }
+            }
+        }
+    }
+
     override fun onDestroy() {
         stopUpdates()
         scope.cancel()
@@ -139,6 +176,8 @@ class LocationService : Service() {
     override fun onBind(intent: Intent?): IBinder? = null
 
     companion object {
+        private const val STILL_AFTER_MS = 3 * 60_000L
+
         /** Start sharing if signed in and the user has granted location. Safe to call repeatedly. */
         fun startIfAllowed(ctx: Context) {
             if (core.creds.value == null || !Sys.anyLocation(ctx)) return

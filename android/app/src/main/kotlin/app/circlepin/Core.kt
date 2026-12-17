@@ -32,7 +32,10 @@ class Core(val ctx: Context) {
     val log = MutableStateFlow<List<String>>(emptyList())
 
     /** Set by the activity so notifications can stay quiet while the app is on screen. */
-    @Volatile var visible = false
+    val visibleFlow = MutableStateFlow(false)
+    var visible: Boolean
+        get() = visibleFlow.value
+        set(v) { visibleFlow.value = v }
 
     /** An invite link opened from outside the app, to prefill the join form. */
     val pendingInvite = MutableStateFlow<InviteLink?>(null)

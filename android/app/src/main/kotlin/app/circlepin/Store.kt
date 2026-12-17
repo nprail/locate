@@ -4,6 +4,9 @@ import kotlinx.coroutines.Job
 import kotlinx.coroutines.channels.Channel
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.collectLatest
+import kotlinx.coroutines.flow.distinctUntilChanged
+import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.isActive
 import kotlinx.coroutines.launch
@@ -28,14 +31,21 @@ class Store(private val core: Core) {
 
     fun start() {
         if (job?.isActive == true) return
+        // A socket held open all day keeps the radio awake (the server pings every 30 s), which is the biggest
+        // background battery cost. With push set up, FCM wakes the app for alerts, so only connect while it is on
+        // screen. Without push the socket is the only alert path, so it stays up.
         job = core.scope.launch {
-            var wait = 1_000L
-            while (isActive) {
-                val gotReady = runCatching { session() }.getOrDefault(false)
-                connected.value = false
-                delay(wait)
-                wait = if (gotReady) 1_000 else minOf(wait * 2, 30_000)
+            core.visibleFlow.map { it || !Push.enabled }.distinctUntilChanged().collectLatest { wanted ->
+                if (!wanted) return@collectLatest
+                var wait = 3_000L
+                while (isActive) {
+                    val gotReady = runCatching { session() }.getOrDefault(false)
+                    connected.value = false
+                    delay(wait)
+                    wait = if (gotReady) 3_000 else minOf(wait * 2, 300_000)
+                }
             }
+            connected.value = false
         }
     }
 
