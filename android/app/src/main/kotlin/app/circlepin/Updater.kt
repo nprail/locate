@@ -51,6 +51,12 @@ object Updater {
         return installer != "com.android.vending"
     }
 
+    private fun prefs(ctx: Context) = ctx.getSharedPreferences("circlepin", Context.MODE_PRIVATE)
+
+    /** The newest beta the user waved away from the launch popup; it stays quiet until a newer one arrives. */
+    fun dismissedCode(ctx: Context): Long = prefs(ctx).getLong("update_dismissed", 0)
+    fun dismiss(ctx: Context, release: Release) = prefs(ctx).edit().putLong("update_dismissed", release.versionCode).apply()
+
     @Suppress("DEPRECATION")
     fun installedVersionCode(ctx: Context): Long = ctx.packageManager.getPackageInfo(ctx.packageName, 0).longVersionCode
 

@@ -136,6 +136,7 @@ installer. The first time, Android sends you to the "Install unknown apps" switc
 
 - Install the first beta by hand from the `beta` release, then it updates itself. It must be signed with the same key as
   every later build, so keep the keystore secrets stable.
+- Opening the app checks once per launch and shows an "Install / Later" popup for a newer beta; "Later" stays quiet until a newer one is published.
 - The updater is off for debug builds, for Play installs (Play updates those) and for any build without
   `CIRCLEPIN_UPDATE_URL`, which only `android.yml` sets. `release.yml` (Play) leaves it unset.
 - The repo must be public (or the release assets otherwise anonymously readable).

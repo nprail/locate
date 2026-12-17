@@ -10,13 +10,19 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Notifications
 import androidx.compose.material.icons.filled.Person
 import androidx.compose.material.icons.filled.Place
+import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Icon
 import androidx.compose.material3.NavigationBar
 import androidx.compose.material3.NavigationBarItem
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
@@ -25,6 +31,7 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.compose.LifecycleEventEffect
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import kotlinx.coroutines.launch
 
 class MainActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
@@ -66,6 +73,8 @@ fun MainTabs() {
     // Coming back from system settings: re-report permission and make sure sharing is running.
     LifecycleEventEffect(Lifecycle.Event.ON_RESUME) { core.reportPermission(); LocationService.startIfAllowed(ctx) }
 
+    UpdatePrompt()
+
     Scaffold(bottomBar = {
         NavigationBar {
             listOf("Map" to Icons.Default.Place, "Activity" to Icons.Default.Notifications, "Me" to Icons.Default.Person)
@@ -81,4 +90,28 @@ fun MainTabs() {
             else -> MeScreen(m)
         }
     }
+}
+
+/** Beta channel: checks once per launch and offers the install. "Later" hides it until a newer beta arrives. See Updater.kt. */
+@Composable
+private fun UpdatePrompt() {
+    val ctx = LocalContext.current
+    val scope = rememberCoroutineScope()
+    if (!Updater.enabled(ctx)) return
+    val state by Updater.state.collectAsStateWithLifecycle()
+    // Compose keeps this across tab changes but a new launch starts a fresh check.
+    var checked by rememberSaveable { mutableStateOf(false) }
+    LaunchedEffect(Unit) { if (!checked) { checked = true; Updater.check(ctx) } }
+
+    val release = (state as? UpdateState.Available)?.release ?: return
+    var hidden by remember(release.versionCode) { mutableStateOf(Updater.dismissedCode(ctx) >= release.versionCode) }
+    if (hidden) return
+    val close = { Updater.dismiss(ctx, release); hidden = true }
+    AlertDialog(
+        onDismissRequest = close,
+        title = { Text("New beta available") },
+        text = { Text(buildString { append(release.versionName); if (release.notes.isNotBlank()) append("\n\n").append(release.notes) }) },
+        confirmButton = { TextButton({ close(); scope.launch { Updater.install(ctx, release) } }) { Text("Install") } },
+        dismissButton = { TextButton(close) { Text("Later") } },
+    )
 }
