@@ -1,0 +1,3 @@
+# Both stores. Everything secret comes from environment variables, see docs/RELEASING.md.
+app_identifier 'app.circlepin.CirclePin'
+package_name 'app.circlepin'

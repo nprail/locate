@@ -1,0 +1,22 @@
+CirclePin shows your family on a map and tells you when they arrive or leave the places that matter, without handing their location to a company.
+
+CirclePin works with a server that you or someone you trust runs. Your family's locations are stored only on that server. There are no ads, no analytics and no third-party trackers in the app.
+
+WHAT YOU GET
+• A live map of everyone in your household, with battery level and how recent each location is
+• Arrive and leave alerts for places like Home, School and Work
+• Trips: where someone went, how far, and how long it took, with the route on a map
+• Drive time to a family member ("~12 min drive")
+• Profile photos, and an activity timeline
+• Pause sharing at any time. Everyone can see that you paused, so nobody is left guessing
+• Sharing is always visible: the app says so whenever your location is being shared
+
+BUILT FOR PRIVACY
+• Your data lives on your own server, not ours. We never see it
+• Push notifications carry no names, places or coordinates
+• The app is open source
+
+SET UP
+CirclePin needs a server before you can sign in. Setting one up takes a few minutes with Docker: see the guide at https://www.noahprail.com/locate/. Then enter the server address, and sign in or join with an invite from the household admin.
+
+Background location access ("Always") is needed so your family can see where you are when the app is closed. You choose, and you can pause sharing at any time.

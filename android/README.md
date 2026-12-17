@@ -119,6 +119,9 @@ app/src/test/           JVM unit tests
 
 ## Release builds
 
+> Publishing to Google Play (and TestFlight for iOS) is automated: see [docs/RELEASING.md](../docs/RELEASING.md). This section is the
+> signing key and the GitHub Release APK.
+
 CI (`.github/workflows/android.yml`) builds a **signed release APK** on every push to `main` that touches `android/`
 (kept as a workflow artifact) and on every `v*` tag (attached to a GitHub Release). Pull requests only build debug.
 

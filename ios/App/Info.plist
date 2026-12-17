@@ -20,6 +20,8 @@
 	<string>1.0</string>
 	<key>CFBundleVersion</key>
 	<string>1</string>
+	<key>ITSAppUsesNonExemptEncryption</key>
+	<false/>
 	<key>KeychainAccessGroup</key>
 	<string>$(AppIdentifierPrefix)app.circlepin.shared</string>
 	<key>NSAppTransportSecurity</key>

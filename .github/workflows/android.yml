@@ -49,7 +49,6 @@ jobs:
       CIRCLEPIN_FIREBASE_APP_ID: ${{ secrets.FIREBASE_APP_ID }}
       CIRCLEPIN_FIREBASE_API_KEY: ${{ secrets.FIREBASE_API_KEY }}
       CIRCLEPIN_FIREBASE_SENDER_ID: ${{ secrets.FIREBASE_SENDER_ID }}
-      CIRCLEPIN_VERSION_CODE: ${{ github.run_number }} # always increases, which Android requires for updates
     steps:
       - uses: actions/checkout@v7
       - uses: actions/setup-java@v6
@@ -61,6 +60,9 @@ jobs:
         run: |
           if [[ "$GITHUB_REF" == refs/tags/v* ]]; then v="${GITHUB_REF_NAME#v}"; else v="0.1.0-${GITHUB_SHA::7}"; fi
           echo "CIRCLEPIN_VERSION_NAME=$v" >> "$GITHUB_ENV"
+          # Minutes since the epoch: always increases (Android requires it for updates) and matches release.yml, so an APK
+          # from a GitHub Release can later be updated by the Play Store build.
+          echo "CIRCLEPIN_VERSION_CODE=$(( $(date +%s) / 60 ))" >> "$GITHUB_ENV"
       - name: Decode signing key
         env:
           KEYSTORE_BASE64: ${{ secrets.ANDROID_KEYSTORE_BASE64 }}

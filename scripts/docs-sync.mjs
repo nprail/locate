@@ -27,6 +27,8 @@ const pages = {
   'docs/SYNOLOGY.md': 'synology.md',
   'docs/PUSH.md': 'push.md',
   'docs/FIX_FILTER.md': 'fix-filter.md',
+  'docs/RELEASING.md': 'releasing.md',
+  'docs/PRIVACY.md': 'privacy.md',
   'docs/API.md': 'api.md',
   'ios/README.md': 'ios.md',
   'android/README.md': 'android.md',

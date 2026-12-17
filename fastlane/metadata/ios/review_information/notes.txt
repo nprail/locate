@@ -1,0 +1,3 @@
+CirclePin is a client for a self-hosted server, so it needs a server address before it can be used. Please sign in to the demo server with the user name and password in the demo account fields above: enter the server address shown there on the first screen, then sign in.
+
+Location: the app asks for "While Using", then "Always", so family members can be seen when the app is closed. A banner and a status screen in the app say whenever location is being shared, and sharing can be paused from the Me tab.

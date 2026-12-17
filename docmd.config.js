@@ -35,6 +35,8 @@ module.exports = {
       children: [
         { title: 'API', path: '/api/' },
         { title: 'Location fix filter', path: '/fix-filter/' },
+        { title: 'Releasing', path: '/releasing/' },
+        { title: 'Privacy', path: '/privacy/' },
         { title: 'Push notifications', path: '/push/' },
         { title: 'Push relay', path: '/relay/' },
       ],

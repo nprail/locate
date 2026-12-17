@@ -15,6 +15,14 @@ relay/.env
 *.keystore
 data/
 relay/*.p8
+*.p8
+
+# fastlane
+fastlane/report.xml
+fastlane/test_output/
+fastlane/README.md
+build/
+vendor/bundle/
 relay/*service-account*.json
 
 # Generated docs source. "[d]" keeps docmd (which also obeys .gitignore) from skipping it.

@@ -50,6 +50,7 @@ npm test                      # server and relay tests (needs Postgres, see belo
 npm run typecheck             # server, web, relay
 npm run build                 # server, web, relay
 npm run docs:dev               # docs site (docmd) with live reload; docs:build writes site/
+bundle exec fastlane lanes    # store releases (TestFlight, Google Play); see docs/RELEASING.md
 npm run format                # Prettier: single quotes, no semicolons (format:check to verify)
 
 cd ios && xcodebuild -project CirclePin.xcodeproj -scheme CirclePin \
@@ -61,7 +62,8 @@ cd android && ./gradlew :app:testDebugUnitTest :app:assembleDebug     # needs JD
 
 GitHub Actions in `.github/workflows/`: `ci.yml` (format, typecheck, tests against Postgres, build; also run by
 `docker.yml` before publishing), `docker.yml` (server and relay images to GHCR on `main` and `v*` tags), `android.yml`
-and `ios.yml` (build the apps, only when `android/` or `ios/` change), `docs.yml` (Pages). Keep them green: run the
+and `ios.yml` (build the apps, only when `android/` or `ios/` change), `release.yml` (fastlane: TestFlight and Google Play on `v*`
+tags), `docs.yml` (Pages). Keep them green: run the
 commands under "Commands" locally first.
 
 ## Docs site

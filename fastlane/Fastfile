@@ -1,0 +1,151 @@
+# frozen_string_literal: true
+
+# Store releases. Run from the repo root: `bundle exec fastlane ios beta`, `bundle exec fastlane android beta`.
+# The full walkthrough (accounts, secrets, one-time setup) is in docs/RELEASING.md.
+#
+# Environment:
+#   CIRCLEPIN_VERSION_NAME   1.2.3     marketing version; default 0.1.0
+#   CIRCLEPIN_BUILD_NUMBER   123       build number / Android versionCode; default minutes since the epoch,
+#                                      which always increases and is the same formula CI uses
+#   iOS:     ASC_KEY_ID, ASC_ISSUER_ID, ASC_KEY_BASE64 (App Store Connect API key, the .p8 base64-encoded)
+#            APPLE_TEAM_ID (optional: only if you build with a team other than the one in the Xcode project)
+#   Android: PLAY_SERVICE_ACCOUNT_JSON (the JSON key itself), CIRCLEPIN_KEYSTORE* (see android/README.md)
+
+IOS_APP_ID = 'app.circlepin.CirclePin'
+IOS_EXTENSION_ID = 'app.circlepin.CirclePin.NotificationService'
+ANDROID_PACKAGE = 'app.circlepin'
+
+def version_name = ENV.fetch('CIRCLEPIN_VERSION_NAME', '0.1.0')
+def build_number = ENV.fetch('CIRCLEPIN_BUILD_NUMBER') { (Time.now.to_i / 60).to_s }
+
+platform :ios do
+  # The App Store Connect API key. Works in CI: no Apple ID, password or two-factor prompt.
+  def asc_key
+    app_store_connect_api_key(
+      key_id: ENV.fetch('ASC_KEY_ID'),
+      issuer_id: ENV.fetch('ASC_ISSUER_ID'),
+      key_content: ENV.fetch('ASC_KEY_BASE64'),
+      is_key_content_base64: true
+    )
+  end
+
+  desc 'One time, from your own computer: register the App IDs (with Push Notifications) and create the app in App Store Connect'
+  lane :setup do
+    # App Store Connect only lets a person (Apple ID, with two-factor), not an API key, create the app record.
+    # Set FASTLANE_USER to your Apple ID. Everything after this uses the API key.
+    produce(
+      app_identifier: IOS_APP_ID,
+      app_name: ENV.fetch('APP_STORE_NAME', 'CirclePin'),
+      sku: 'circlepin',
+      language: 'en-US',
+      enable_services: { push_notification: 'on' }
+    )
+    # The notification extension needs its own App ID, but no App Store Connect record.
+    produce(
+      app_identifier: IOS_EXTENSION_ID,
+      app_name: 'CirclePin Notifications',
+      skip_itc: true
+    )
+  end
+
+  desc 'Build, sign and upload to TestFlight'
+  lane :beta do
+    key = asc_key
+    # Xcode signs with the API key: it creates and fetches the distribution certificate and profiles itself,
+    # so there is no match repository and no certificate to keep. The key needs the Admin or App Manager role.
+    key_path = File.join(Dir.tmpdir, "AuthKey_#{ENV.fetch('ASC_KEY_ID')}.p8")
+    File.write(key_path, Base64.decode64(ENV.fetch('ASC_KEY_BASE64')), perm: 0o600)
+    auth = "-allowProvisioningUpdates -authenticationKeyPath #{key_path} " \
+           "-authenticationKeyID #{ENV.fetch('ASC_KEY_ID')} -authenticationKeyIssuerID #{ENV.fetch('ASC_ISSUER_ID')}"
+    versions = "MARKETING_VERSION=#{version_name} CURRENT_PROJECT_VERSION=#{build_number}"
+    versions += " DEVELOPMENT_TEAM=#{ENV['APPLE_TEAM_ID']}" if ENV['APPLE_TEAM_ID']
+
+    setup_ci # a temporary keychain on CI; does nothing locally
+    build_app(
+      project: 'ios/CirclePin.xcodeproj',
+      scheme: 'CirclePin',
+      configuration: 'Release',
+      clean: true,
+      export_method: 'app-store',
+      export_options: { signingStyle: 'automatic', manageAppVersionAndBuildNumber: false },
+      xcargs: "#{auth} #{versions}",
+      export_xcargs: auth,
+      output_directory: 'build/ios'
+    )
+    upload_to_testflight(api_key: key, skip_waiting_for_build_processing: true)
+  ensure
+    File.delete(key_path) if key_path && File.exist?(key_path)
+  end
+
+  desc 'Push the store listing text in fastlane/metadata/ios to App Store Connect (no binary, no screenshots)'
+  lane :metadata do
+    review = {
+      first_name: ENV['REVIEW_FIRST_NAME'], last_name: ENV['REVIEW_LAST_NAME'], email_address: ENV['REVIEW_EMAIL'],
+      phone_number: ENV['REVIEW_PHONE'], demo_user: ENV['REVIEW_DEMO_USER'], demo_password: ENV['REVIEW_DEMO_PASSWORD']
+    }.compact
+    deliver(
+      api_key: asc_key,
+      metadata_path: 'fastlane/metadata/ios',
+      skip_binary_upload: true,
+      skip_screenshots: true,
+      force: true,
+      submit_for_review: false,
+      run_precheck_before_submit: false,
+      app_review_information: review.empty? ? nil : review
+    )
+  end
+end
+
+platform :android do
+  def play_key = ENV.fetch('PLAY_SERVICE_ACCOUNT_JSON')
+
+  desc 'Build a signed release bundle and upload it to Google Play (internal testing by default)'
+  lane :beta do
+    # Gradle reads CIRCLEPIN_VERSION_CODE, CIRCLEPIN_VERSION_NAME and the CIRCLEPIN_KEYSTORE* variables.
+    ENV['CIRCLEPIN_VERSION_CODE'] = build_number
+    ENV['CIRCLEPIN_VERSION_NAME'] = version_name
+    gradle(task: 'bundle', build_type: 'Release', project_dir: 'android')
+    upload_to_play_store(
+      package_name: ANDROID_PACKAGE,
+      json_key_data: play_key,
+      track: ENV.fetch('PLAY_TRACK', 'internal'),
+      # A brand new Play app only accepts drafts until its first release is published: PLAY_RELEASE_STATUS=draft.
+      release_status: ENV.fetch('PLAY_RELEASE_STATUS', 'completed'),
+      aab: lane_context[SharedValues::GRADLE_AAB_OUTPUT_PATH],
+      skip_upload_metadata: true,
+      skip_upload_images: true,
+      skip_upload_screenshots: true,
+      skip_upload_changelogs: true
+    )
+  end
+
+  desc 'Promote what is on internal testing to production (PLAY_ROLLOUT=0.1 for a 10% staged rollout)'
+  lane :release do
+    upload_to_play_store(
+      package_name: ANDROID_PACKAGE,
+      json_key_data: play_key,
+      track: 'internal',
+      track_promote_to: 'production',
+      rollout: ENV.fetch('PLAY_ROLLOUT', '1.0'),
+      skip_upload_aab: true,
+      skip_upload_apk: true,
+      skip_upload_metadata: true,
+      skip_upload_images: true,
+      skip_upload_screenshots: true,
+      skip_upload_changelogs: true
+    )
+  end
+
+  desc 'Push the store listing in fastlane/metadata/android (text and icon, feature graphic) to Google Play'
+  lane :metadata do
+    upload_to_play_store(
+      package_name: ANDROID_PACKAGE,
+      json_key_data: play_key,
+      metadata_path: 'fastlane/metadata/android',
+      skip_upload_aab: true,
+      skip_upload_apk: true,
+      skip_upload_screenshots: true,
+      skip_upload_changelogs: true
+    )
+  end
+end

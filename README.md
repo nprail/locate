@@ -61,6 +61,7 @@ or [docs/SYNOLOGY.md](docs/SYNOLOGY.md) for a Synology NAS.
 | Pause sharing | Visible to everyone; server drops uploads while paused |
 | Push | APNs/FCM through a [push relay](relay/README.md), opaque payloads ([docs/PUSH.md](docs/PUSH.md)). Both apps are wired up; Android push is an opt-in build setting. |
 | Web app | React + Tailwind + MapLibre, responsive. It views; phones share. |
+| Releases | Tag `v1.2.0` and GitHub Actions builds, signs and uploads to TestFlight and Google Play with fastlane. Store setup is scripted: [docs/RELEASING.md](docs/RELEASING.md) |
 | Android app | Kotlin + Jetpack Compose. Foreground location service, offline queue, vector map, places and people management, invite QR scanning, local event notifications, diagnostics screen. See [android/README.md](android/README.md). |
 | iOS app | SwiftUI. Background location, offline queue, places and people management, invite QR scanning, push, diagnostics screen. See [ios/README.md](ios/README.md). |
 
