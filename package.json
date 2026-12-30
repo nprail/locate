@@ -19,8 +19,8 @@
     "docs:dev": "node scripts/docs-sync.mjs && docmd dev"
   },
   "devDependencies": {
-    "@docmd/core": "^0.10.3",
-    "prettier": "^3.10.2"
+    "@docmd/core": "^0.11.2",
+    "prettier": "^3.10.3"
   },
   "engines": {
     "node": ">=24.7.0"
