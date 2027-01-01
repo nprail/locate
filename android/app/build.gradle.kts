@@ -73,7 +73,7 @@ dependencies {
     implementation("androidx.lifecycle:lifecycle-runtime-compose:2.10.0")
     implementation("org.jetbrains.kotlinx:kotlinx-coroutines-android:1.11.0")
     implementation("com.squareup.okhttp3:okhttp:4.12.0")   // HTTP + WebSocket
-    implementation("org.maplibre.gl:android-sdk:13.8.0")   // vector map (OpenFreeMap by default); no analytics
+    implementation("org.maplibre.gl:android-sdk:13.8.1")   // vector map (OpenFreeMap by default); no analytics
     implementation(platform("com.google.firebase:firebase-bom:35.3.0"))
     implementation("com.google.firebase:firebase-messaging")       // FCM only: no analytics, no google-services plugin
     implementation("com.journeyapps:zxing-android-embedded:4.3.0") // invite QR scanner: camera + ZXing, no Play Services
