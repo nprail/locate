@@ -117,7 +117,7 @@ jobs:
       group: android-beta
       cancel-in-progress: false
     steps:
-      - uses: actions/download-artifact@v7
+      - uses: actions/download-artifact@v8
         with:
           name: circlepin-apk
       - name: Publish beta release
